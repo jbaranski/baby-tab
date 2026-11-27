@@ -1,0 +1,107 @@
+# High-Level Design: baby-tab
+
+## Problem
+
+A newborn eats 8–12 times a day, goes through 6 or more diapers, and sleeps 14–17 hours in short stretches around the clock. Parents are asked to keep track of all of it — the pediatrician asks "how often is the baby eating?" and "how many wet diapers today?", the next caregiver on shift needs to know when the baby last ate and from which side, and wet-diaper counts are the main early sign that the baby is getting enough to eat.
+
+The people doing this tracking are sleep-deprived, often holding the baby with one hand, frequently in the dark. Paper logs get lost and can't be shared between caregivers; general-purpose notes apps make every entry a typing task. When logging is slow, parents stop logging, and the record is least complete exactly when it matters most.
+
+## Approach
+
+### One-tap logging
+
+The home screen is a set of large buttons, one per common event. A single tap records the event at the current time with sensible defaults; anything more specific (an amount, a stool color, a correction to the time) is optional detail added afterward by editing the entry. Events with a duration — a breastfeed, a sleep — are started and stopped with a tap, with a running timer shown in between.
+
+### At-a-glance status
+
+The same screen answers the questions caregivers ask most: how long since the last feed and which side it ended on, how long since the last diaper, whether the baby is asleep and for how long. Daily totals (feeds, wet and dirty diapers, total sleep) are one step away, in a form that can be shown to a pediatrician.
+
+### Shared family log
+
+Every caregiver signs in to their own account and sees the same log for the baby. An entry made on one caregiver's phone appears for the others, so handoffs between shifts need no verbal recap.
+
+## Target Users
+
+- **Parents and caregivers of a newborn (0–3 months)** — primary. Using a phone browser, often one-handed, often at night, often exhausted. They need logging to take seconds and the current status to be readable at a glance.
+- **Secondary caregivers** (a grandparent, a nanny, a night nurse) — log during their shifts and read the status at handoff. Same posture, less familiarity with the app.
+
+The pediatrician is a consumer of the daily summaries, shown to them by a parent, not a user of the app.
+
+## Goals
+
+- Recording a common event (wet diaper, dirty diaper, start or stop a feed, start or stop a sleep) takes one tap from the home screen once the app is open.
+- The home screen shows, without scrolling, the time since the last feed (and the side it ended on, for breastfeeds), the time since the last diaper, and the current sleep state.
+- An entry made by one caregiver is visible to every other caregiver of the same baby.
+- The app is comfortable to use in a dark room: a dim interface and large touch targets.
+- A caregiver can produce a daily summary of feeds, diapers, and sleep to show a pediatrician.
+
+## Non-Goals
+
+- **Not a medical device.** The app records and displays what caregivers log; it does not diagnose or replace a pediatrician's guidance.
+- **No tracking beyond feeding, diapers, and sleep** in this version — growth, temperature, medications, appointments, vaccines, and milestones are out of scope until these three areas are solid.
+- **No native mobile apps.** The app is a web app used in a phone's browser.
+- **No social or public sharing.** The log is visible only to the baby's caregivers.
+
+## Tenets
+
+- **Fast entry over complete entry.** When an entry could ask for more detail, record it in one tap with defaults and let the caregiver add detail afterward, rather than asking up front.
+
+## System Design
+
+```mermaid
+flowchart LR
+  subgraph Phone["Caregiver's phone browser"]
+    SPA["Angular app<br/>(hosted on Netlify)"]
+  end
+  Cognito["Amazon Cognito<br/>user pool + hosted UI"]
+  APIGW["API Gateway<br/>(Cognito authorizer)"]
+  Lambda["Go Lambda functions<br/>(ARM64)"]
+  DDB[("DynamoDB")]
+
+  SPA -- "sign in (OAuth code + PKCE)" --> Cognito
+  SPA -- "HTTPS + ID token" --> APIGW
+  APIGW --> Lambda
+  Lambda --> DDB
+```
+
+- **Frontend** — a zoneless, signal-based Angular single-page app styled with Tailwind, deployed to Netlify. It holds the home screen, timers, history, and summaries, and calls the API for all reads and writes.
+- **Authentication** — Amazon Cognito user pool with the hosted UI. The app attaches the caregiver's Cognito ID token to every API call.
+- **API** — API Gateway in front of Go Lambda functions. API Gateway rejects requests without a valid Cognito token; the Lambdas check that the caller is a caregiver of the baby whose data they are reading or writing.
+- **Storage** — DynamoDB holds caregivers' family membership, baby profiles, and the logged events.
+- **Infrastructure** — all AWS resources are defined in one AWS CDK (TypeScript) stack in `cdk/`, deployed to `us-east-1`.
+
+### Design components
+
+Each component below is a low-level design under `docs/intent/`, owning its own requirements:
+
+| Component | Covers |
+|---|---|
+| Family & access | Sign-in, the family a caregiver belongs to, inviting another caregiver, the baby's profile |
+| Home screen | The one-tap buttons, running timers, and at-a-glance status |
+| Feeding | Breastfeeds (side, start, end), bottle feeds (amount, breast milk or formula) |
+| Diapers | Wet, dirty, or both; optional stool color and consistency |
+| Sleep | Sleep start and end, current sleep state |
+| History & summaries | The timeline of entries, editing and deleting entries, daily totals |
+| Platform | The API, data storage model, and how authorization is enforced |
+
+## Key Design Decisions
+
+- **Shared, server-backed log rather than on-device storage.** Handoffs between caregivers are a primary reason to track at all, and an on-device log cannot show one caregiver's entries to another. The cost is accounts, a backend, and hosting; an on-device-only app would be simpler and free to run but would leave each phone with its own partial log. A self-hosted home server was also considered and rejected: it shares the log but is unreachable away from home and leaves the family maintaining hardware.
+- **AWS serverless stack: Cognito, API Gateway, Go Lambdas, DynamoDB, CDK; Angular frontend on Netlify.** This is the team's established stack, with existing conventions for each piece. Serverless keeps the running cost near zero for a single family's traffic, which is a few hundred requests a day.
+- **Edit after, not ask before.** Following the *Fast entry over complete entry* tenet, every event can be recorded with defaults and corrected later, so the edit path is a first-class feature (History & summaries), not an afterthought.
+
+## Success Metrics
+
+- Caregivers keep logging through the night: the log for a typical day shows roughly 8–12 feeds and 6 or more diapers, not a daytime-only record. A log that thins out overnight signals that entry is too slow.
+- A second caregiver can take over a shift using only the home screen, without asking the previous caregiver anything.
+- A parent can answer the pediatrician's standard questions (feeds per day, wet and dirty diapers per day, sleep) from the daily summary.
+
+## Open Questions
+
+- **Prefilled guesses vs. always asking.** Should the app prefill its best guess where one exists (the opposite breast from the last feed, the same bottle amount as last time), or never assume? Undecided; to be settled before the Feeding design.
+- **Recording only vs. flagging concerns.** Should the app only display facts ("3h since last feed"), or also flag possible concerns ("fewer wet diapers than typical for day 4")? Undecided; flags would never be diagnoses either way.
+
+## References
+
+- [Linked-Intent Development](https://linked-intent.dev)
+- Stack conventions: the `jeff-*` agents and skills in `.claude/agents/` and `.claude/skills/`, synced from [jbaranski/jeff-claude](https://github.com/jbaranski/jeff-claude) by `make sync-plugins`
