@@ -1,4 +1,8 @@
 {
+  "enabledPlugins": {
+    "linked-intent-dev@jszmajda-lid": true,
+    "arrow-maintenance@jszmajda-lid": true
+  },
   "extraKnownMarketplaces": {
     "jszmajda-lid": {
       "source": {
@@ -6,9 +10,5 @@
         "repo": "jszmajda/lid"
       }
     }
-  },
-  "enabledPlugins": {
-    "linked-intent-dev@jszmajda-lid": true,
-    "arrow-maintenance@jszmajda-lid": true
   }
 }
