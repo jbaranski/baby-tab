@@ -24,7 +24,7 @@ The app is organized around three things, and these terms are used throughout th
 - **Baby** — a child within a family. A family can have several babies (twins, siblings). Every logged event belongs to one baby.
 - **Caregiver** — a person with their own sign-in who belongs to a family: a parent, grandparent, nanny, night nurse.
 
-Access is decided per baby. A caregiver can see and log for every baby in their family unless they are limited to specific babies — for example, a nanny who looks after only the younger sibling. Every caregiver with access to a baby sees the same log for that baby, so an entry made on one caregiver's phone appears for the others and handoffs between shifts need no verbal recap.
+Access is decided per baby. In this version every caregiver can see and log for every baby in their family. Limiting a caregiver to specific babies — for example, a nanny who looks after only the younger sibling — is a planned addition; because access is already decided per baby, adding it needs no change to how data is stored or checked. Every caregiver with access to a baby sees the same log for that baby, so an entry made on one caregiver's phone appears for the others and handoffs between shifts need no verbal recap.
 
 ## Target Users
 
@@ -46,6 +46,8 @@ The pediatrician is a consumer of the daily summaries, shown to them by a parent
 
 - **Not a medical device.** The app records and displays what caregivers log; it does not diagnose or replace a pediatrician's guidance.
 - **No tracking beyond feeding, diapers, and sleep** in this version — growth, temperature, medications, appointments, vaccines, and milestones are out of scope until these three areas are solid.
+- **No pumping tracking** in this version. Feeding covers what the baby eats (breastfeeds and bottles); pumping is about the parent's milk supply, is irrelevant to formula-feeding families, and can be added later as its own event type.
+- **No limiting caregivers to specific babies** in this version; every caregiver in a family has access to all of its babies.
 - **No native mobile apps.** The app is a web app used in a phone's browser.
 - **No offline use.** The app requires an internet connection; entries are saved directly to the server, not queued on the phone.
 - **No social or public sharing.** The log is visible only to the baby's caregivers.
@@ -84,7 +86,7 @@ Each component below is a low-level design under `docs/intent/`, owning its own 
 
 | Component | Covers |
 |---|---|
-| Family & access | Sign-in, creating a family, adding babies and their profiles, inviting caregivers, limiting a caregiver to specific babies |
+| Family & access | Sign-in, creating a family, adding babies and their profiles, inviting caregivers |
 | Home screen | The one-tap buttons, running timers, and at-a-glance status |
 | Feeding | Breastfeeds (side, start, end), bottle feeds (amount, breast milk or formula) |
 | Diapers | Wet, dirty, or both; optional stool color and consistency |
@@ -108,8 +110,6 @@ Each component below is a low-level design under `docs/intent/`, owning its own 
 ## Open Questions
 
 - **Prefilled guesses vs. always asking.** Should the app prefill its best guess where one exists (the opposite breast from the last feed, the same bottle amount as last time), or never assume? Undecided; to be settled before the Feeding design.
-- **Limiting caregivers in the first version.** Per-baby access is part of the data model and authorization from the start. Whether the first version also offers screens for limiting a caregiver to specific babies, or only family-wide access, is undecided.
-- **Pumping.** Whether Feeding covers pumping sessions (time, amount, side) in the first version is undecided; to be settled before the Feeding design.
 - **Recording only vs. flagging concerns.** Should the app only display facts ("3h since last feed"), or also flag possible concerns ("fewer wet diapers than typical for day 4")? Undecided; flags would never be diagnoses either way.
 
 ## References
