@@ -25,6 +25,16 @@
 - [ ] **STACK-API-025**: When an API handler returns an error status, the response body shall be a JSON object of the form `{"error": "<message>"}`.
 - [ ] **STACK-API-026**: When the API receives `GET /version`, it shall return the git commit hash stamped into the API Lambda at build time.
 
+## User Profiles
+
+- [ ] **STACK-API-040**: Each user shall have one profile item in the project's users table with partition key `id` holding the user's email and a `display_name` attribute.
+- [ ] **STACK-API-041**: When a user confirms sign-up, the Cognito event handler shall create the user's profile item with a `display_name` of 8 random letters and digits from a cryptographically secure source, conditioned on no profile item existing for that email.
+- [ ] **STACK-API-042**: When a user requests `GET /settings`, the API shall return 200 with the user's `display_name`.
+- [ ] **STACK-API-043**: When a user sends `PATCH /settings` with a `display_name` of 1 to 12 letters and digits, the API shall store it as the user's display name and return 200.
+- [ ] **STACK-API-044**: If a user sends `PATCH /settings` with a `display_name` that is empty, longer than 12 characters, or contains characters other than letters and digits, then the API shall return 400 and change nothing.
+- [ ] **STACK-API-045**: The API shall identify users other than the caller by display name in every request and response, and shall never return another user's email.
+- [ ] **STACK-API-046**: If an endpoint identifies another user by display name and more than one user in the caller's scope has that display name, then the API shall return 409 and change nothing.
+
 ## DynamoDB Conventions
 
 - [ ] **STACK-API-030**: DynamoDB table names shall be string constants in Go code and in the CDK stack, never read from environment variables.

@@ -4,15 +4,15 @@
 
 - [ ] **FAM-001**: When a signed-in caregiver who belongs to no family opens the app, the web app shall show the Get started screen offering Start a family and Join a family.
 - [ ] **FAM-002**: While a signed-in caregiver belongs to a family, the web app shall not show the Get started screen.
-- [ ] **FAM-003**: When a caregiver with no family submits Start a family with a valid baby name, the API shall create the family, add the caregiver to it as its admin, and add the baby, in one DynamoDB transaction.
+- [ ] **FAM-003**: When a caregiver with no family submits Start a family with a valid family name and a valid baby name, the API shall create the family with that name, add the caregiver to it as its admin, and add the baby, in one DynamoDB transaction.
 - [ ] **FAM-004**: If a caregiver who already belongs to a family requests to start a family, then the API shall return 409 and create nothing.
-- [ ] **FAM-005**: When a family is started, the API shall return 201 with the new family, including the caller's role and the first baby.
+- [ ] **FAM-005**: When a family is started, the API shall return 201 with the new family, including its name, the caller's role and the first baby.
 
 ## Roles
 
 - [ ] **FAM-010**: Each family shall have exactly one admin: the caregiver who started it.
 - [ ] **FAM-011**: When a caregiver joins a family with a join code, the API shall give them the caregiver role.
-- [ ] **FAM-012**: If a caregiver who is not their family's admin calls a join-code endpoint (`GET`, `POST` or `DELETE /family/code`) or the remove-caregiver endpoint, then the API shall return 403 and change nothing.
+- [ ] **FAM-012**: If a caregiver who is not their family's admin calls `PATCH /family`, a join-code endpoint (`GET`, `POST` or `DELETE /family/code`), the remove-caregiver endpoint, `POST /babies`, or `PATCH /babies/{babyId}` for a baby in their family, then the API shall return 403 and change nothing.
 
 ## Join Code
 
@@ -33,24 +33,27 @@
 
 ## Membership
 
-- [ ] **FAM-040**: When a caregiver requests their family, the API shall return 200 with the caller's role, the family's babies, and the family's caregivers, each identified by email.
+- [ ] **FAM-040**: When a caregiver requests their family, the API shall return 200 with the family's name, the caller's role, the family's babies, and the family's caregivers identified by display name with the admin marked, and without any caregiver's email.
 - [ ] **FAM-041**: When a caregiver who belongs to no family requests their family, the API shall return 404.
-- [ ] **FAM-042**: When the admin removes a caregiver in their family, the API shall delete that caregiver's membership and return 204.
-- [ ] **FAM-043**: If the admin requests to remove an email that is not a caregiver in their family, then the API shall return 404.
-- [ ] **FAM-044**: If the admin requests to remove themselves, then the API shall return 409 and change nothing.
+- [ ] **FAM-042**: When the admin requests to remove the display name of exactly one caregiver in their family other than themselves, the API shall delete that caregiver's membership and return 204.
+- [ ] **FAM-043**: If the admin requests to remove a display name that no caregiver in their family has, then the API shall return 404.
+- [ ] **FAM-044**: If the admin requests to remove their own display name, then the API shall return 409 and change nothing.
 - [ ] **FAM-045**: When a removed caregiver next opens the app, the web app shall show the Get started screen.
-- [ ] **FAM-046**: While any caregiver views the family screen, the web app shall list the family's babies and caregivers.
+- [ ] **FAM-046**: While any caregiver views the family screen, the web app shall show the family's name and list its babies and its caregivers by display name, with the admin marked.
 - [ ] **FAM-047**: While the admin views the family screen, the web app shall show a remove action next to each caregiver other than the admin.
+- [ ] **FAM-048**: If the admin requests to remove a display name that more than one caregiver in their family has, then the API shall return 409 and remove no one.
 
 ## Babies
 
-- [ ] **FAM-050**: When a caregiver adds a baby with a valid name, the API shall add the baby to the caregiver's family with no date of birth and return 201 with the baby.
+- [ ] **FAM-050**: When the admin adds a baby with a valid name, the API shall add the baby to the caregiver's family with no date of birth and return 201 with the baby.
 - [ ] **FAM-051**: When a baby is added to a family, every caregiver in that family shall have access to it.
-- [ ] **FAM-052**: When a caregiver with access to a baby submits a valid name or date of birth for it, the API shall update those fields and return 200 with the baby.
-- [ ] **FAM-053**: When a caregiver submits `dateOfBirth: null` for a baby they have access to, the API shall remove the baby's date of birth.
-- [ ] **FAM-054**: If a baby name is empty or longer than 40 characters after trimming surrounding whitespace, then the API shall return 400.
-- [ ] **FAM-055**: The API shall store baby names with surrounding whitespace trimmed.
+- [ ] **FAM-052**: When the admin submits a valid name or date of birth for a baby in their family, the API shall update those fields and return 200 with the baby.
+- [ ] **FAM-053**: When the admin submits `dateOfBirth: null` for a baby in their family, the API shall remove the baby's date of birth.
+- [ ] **FAM-054**: If a submitted family name or baby name is empty or longer than 40 characters after trimming surrounding whitespace, then the API shall return 400 and change nothing.
+- [ ] **FAM-055**: The API shall store family names and baby names with surrounding whitespace trimmed.
 - [ ] **FAM-056**: If a date of birth is not a valid `YYYY-MM-DD` calendar date or is later than the current date, then the API shall return 400.
 - [ ] **FAM-057**: If a caregiver adds a baby while belonging to no family, then the API shall return 404.
-- [ ] **FAM-058**: If a caregiver requests to update a baby that does not exist or is not in their family, then the API shall return 404.
-- [ ] **FAM-059**: While any caregiver views the family screen, the web app shall offer adding a baby by name and editing each baby's name and date of birth.
+- [ ] **FAM-058**: If a caregiver of any role requests to update a baby that does not exist or is not in their family, then the API shall return 404.
+- [ ] **FAM-059**: While the admin views the family screen, the web app shall offer renaming the family, adding a baby by name, and editing each baby's name and date of birth.
+- [ ] **FAM-060**: When the admin submits a valid family name, the API shall rename the family and return 200 with the family.
+- [ ] **FAM-061**: While a caregiver who is not the admin views the family screen, the web app shall show the family's name, babies and caregivers without rename, add, edit, join-code or remove actions.

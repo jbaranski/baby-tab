@@ -31,7 +31,7 @@ The API is a REST API with stage-level throttling and with each resource and met
 
 ## Cognito
 
-One user pool signs users in by email (case-insensitive), auto-verifies email, and recovers accounts by email only. The app client is public — no secret — and uses the OAuth authorization code grant through the hosted UI with the `openid`, `email` and `profile` scopes; the frontend adds PKCE. The hosted UI is served on a custom domain. All user pool triggers are handled by a single Go Lambda, `apps/jobs/cognito-event-handler`, which branches on the trigger source. Anyone can sign up through the hosted UI, and Cognito's own email-and-password accounts are the only identity provider.
+One user pool signs users in by email (case-insensitive), auto-verifies email, and recovers accounts by email only. The app client is public — no secret — and uses the OAuth authorization code grant through the hosted UI with the `openid`, `email` and `profile` scopes; the frontend adds PKCE. The hosted UI is served on a custom domain. All user pool triggers are handled by a single Go Lambda, `apps/jobs/cognito-event-handler`, which branches on the trigger source; its post-confirmation branch creates the user's profile (see `STACK-API`). Anyone can sign up through the hosted UI, and Cognito's own email-and-password accounts are the only identity provider.
 
 ## Infra Tests
 
