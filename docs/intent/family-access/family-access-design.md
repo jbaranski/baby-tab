@@ -9,7 +9,7 @@ prefix: FAM
 
 Family & access covers how a caregiver gets from a new account to logging for a baby: signing up, starting a family or joining one with a code, adding babies, and the few controls a family's admin has over who belongs. It implements the HLD's tenancy model: a **family** is the tenant, a family has one or more **babies**, and **caregivers** each have their own sign-in and belong to one family. Every caregiver in a family has access to all of its babies.
 
-The design follows the HLD tenet *Fast entry over complete entry*: starting a family asks only for a family name and the first baby's name, and every other detail is added later. It is also deliberately small in its controls: one admin per family, who manages the family's babies, its join code and who belongs; every other caregiver logs and views.
+The design follows the HLD tenet *Fast entry over complete entry*: starting a family asks only for a family name and the first baby's name, and every other detail is added later. It is also deliberately small in its controls: one admin per family, who adds babies, manages the join code and removes caregivers; everything else is open to every caregiver.
 
 Sign-up, sign-in, user profiles and display names, and the API and storage conventions come from the stack (`STACK-INFRA-030`–`035`, `STACK-WEB-010`–`012`, `STACK-API-*`). Caregivers see each other by display name (`STACK-API-040`–`046`), never by email. The storage keys for families, caregivers and babies, and the per-baby authorization check made on every request, belong to the Platform design.
 
@@ -41,8 +41,8 @@ A caregiver who belongs to a family never sees the Get started screen; a caregiv
 
 | Role | Who | Can |
 |---|---|---|
-| Admin | The caregiver who started the family; exactly one per family | Everything a caregiver can, plus rename the family, add babies and edit their profiles, manage the join code, and remove caregivers |
-| Caregiver | Everyone who joined with a code | See the family's babies and caregivers, and log and view entries for every baby |
+| Admin | The caregiver who started the family; exactly one per family | Everything a caregiver can, plus add babies, manage the join code, and remove caregivers |
+| Caregiver | Everyone who joined with a code | See the family's babies and caregivers, rename the family, edit babies' names and dates of birth, and log and view entries for every baby |
 
 The admin cannot be removed, and there is no way to promote another caregiver to admin.
 
@@ -60,16 +60,16 @@ A caregiver who already belongs to a family cannot join another one.
 
 ## Family and Babies
 
-A family has a **name**, set when it is started and changeable by the admin.
+A family has a **name**, set when it is started and changeable by any caregiver.
 
-A baby's profile is a **name**, required, and a **date of birth**, optional and added whenever it is known. The admin adds the first baby when starting the family and adds any later babies — a rare event (a new sibling) that does not need to be open to every caregiver. Adding a baby asks only for the name, the admin edits the name and date of birth, and every caregiver in the family has access to a new baby as soon as it is added.
+A baby's profile is a **name**, required, and a **date of birth**, optional and added whenever it is known. The admin adds the first baby when starting the family and adds any later babies — a rare event (a new sibling) that does not need to be open to every caregiver. Adding a baby asks only for the name; any caregiver can then edit the baby's name and date of birth. Every caregiver in the family has access to a new baby as soon as it is added.
 
 - Family name and baby name: 1–40 characters after trimming surrounding whitespace.
 - Date of birth: a calendar date (`YYYY-MM-DD`), not in the future, and removable once set.
 
 ## Family Screen
 
-Every caregiver can open the family screen, which shows the family's name and lists its babies and its caregivers by display name, with the admin marked. The admin additionally sees actions to rename the family, add a baby and edit each baby's profile; the join code section — the current code and when it expires, with actions to generate a new code or revoke the current one; and a remove action next to each caregiver other than themselves.
+Every caregiver can open the family screen, which shows the family's name and lists its babies and its caregivers by display name, with the admin marked. From it, any caregiver can rename the family and edit each baby's name and date of birth. The admin additionally sees an action to add a baby; the join code section — the current code and when it expires, with actions to generate a new code or revoke the current one; and a remove action next to each caregiver other than themselves.
 
 ## API
 
@@ -79,14 +79,14 @@ The caller is identified by their email from the Cognito ID token (`STACK-API-02
 |---|---|---|---|---|---|
 | `/family` | GET | Any signed-in user | — | 200: the caller's family — its name, the caller's role, the babies, and the caregivers by display name with the admin marked | 404 if the caller has no family |
 | `/family` | POST | A user with no family | `{ "name", "babyName" }` | 201: the new family | 400 invalid name; 409 caller already has a family |
-| `/family` | PATCH | Admin | `{ "name" }` | 200: the family | 400 invalid name; 403 not admin |
+| `/family` | PATCH | Any caregiver | `{ "name" }` | 200: the family | 400 invalid name; 404 caller has no family |
 | `/family/join` | POST | A user with no family | `{ "code" }` | 200: the joined family | 400 malformed code; 404 code not found or expired; 409 caller already has a family |
 | `/family/code` | GET | Admin | — | 200: `{ "code", "expiresAt" }` | 403 not admin; 404 no current code |
 | `/family/code` | POST | Admin | — | 201: `{ "code", "expiresAt" }`, replacing any existing code | 403 not admin |
 | `/family/code` | DELETE | Admin | — | 204 | 403 not admin |
 | `/family/caregivers/{displayName}` | DELETE | Admin | — | 204 | 403 not admin; 404 no caregiver in the family has that display name; 409 the display name is the admin's, or more than one caregiver in the family has it |
 | `/babies` | POST | Admin | `{ "name" }` | 201: the new baby | 400 invalid name; 403 not admin; 404 caller has no family |
-| `/babies/{babyId}` | PATCH | Admin | `{ "name"?, "dateOfBirth"? }` (`dateOfBirth: null` clears it) | 200: the updated baby | 400 invalid field; 403 not admin; 404 baby not in the caller's family |
+| `/babies/{babyId}` | PATCH | Any caregiver with access to the baby | `{ "name"?, "dateOfBirth"? }` (`dateOfBirth: null` clears it) | 200: the updated baby | 400 invalid field; 404 baby not in the caller's family |
 
 Every endpoint requires the Cognito authorizer. The family returned by `GET /family` lists only the caller's own family; a baby outside the caller's family is reported as not found, never as forbidden, so its existence is not revealed.
 
@@ -96,8 +96,8 @@ Every endpoint requires the Cognito authorizer. The family returned by `GET /fam
 |----------|--------|------------------------|-----------|
 | How a caregiver joins | Signs up, then enters a join code from the admin | Invite link sent through a messaging app; email invite sent by the app through SES | A short code can be texted or read aloud, needs no email infrastructure, and reuses the stack's ephemeral-code pattern. A link offers one fewer step but carries the same secret in a form that is easy to forward; email needs SES, domain verification, and lands in spam. |
 | Join code lifetime and use | 48-hour expiry, single-use, one current code per family, replaced on regeneration | Long-lived reusable family code | Anyone holding a reusable code could join at any time; single-use with a short expiry limits a leaked code to one join within two days. The cost is generating a code per caregiver, which is rare. |
-| Roles | One admin (the creator) who manages the family's name, babies, join code and membership; everyone else logs and views | Several admins with promotion; all caregivers equal | Removing people, controlling entry and adding babies are rare actions a family wants in one person's hands; everything else caregivers do is logging. All-equal would let any caregiver remove a parent; multiple admins add promotion, demotion and last-admin rules for no current need. |
-| Who manages babies | Admin only adds babies and edits their profiles | Any caregiver | A family adds a baby rarely, and a profile mistake by a helper would show to everyone; keeping it with the admin costs almost nothing. Deleting a baby is not offered. |
+| Roles | One admin (the creator) who adds babies, manages the join code and removes caregivers; everything else open to every caregiver | Several admins with promotion; all caregivers equal | Removing people, controlling entry and adding babies are rare actions a family wants in one person's hands; everything else caregivers do is logging. All-equal would let any caregiver remove a parent; multiple admins add promotion, demotion and last-admin rules for no current need. |
+| Who manages babies | Admin adds babies; any caregiver edits a baby's name and date of birth | Admin-only editing; any caregiver adding babies | Adding a baby is rare and changes who the family tracks, so it stays with the admin. Filling in a date of birth or fixing a name is routine, non-destructive, and best done by whoever knows it. Deleting a baby is not offered. |
 | Families per caregiver | One | Several, with a family switcher | One family covers parents and most helpers; storing membership so several can be allowed later keeps the extension open without building a switcher now. |
 | Profile at setup | Family name and baby name; date of birth optional, added later | Name and date of birth required; also birth weight, sex and photo | Parents may set up the app before the birth or not have every detail at hand. Asking only for a name gets them logging immediately, per *Fast entry over complete entry*. |
 | Where the family is created | An explicit API call from the Get started screen | Cognito post-confirmation trigger creating a family for every new account | A new account may be joining an existing family; creating a family at sign-up would leave joiners with an empty family to discard. |
