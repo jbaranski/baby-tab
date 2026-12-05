@@ -78,7 +78,8 @@ flowchart LR
 - **Authentication** — Amazon Cognito user pool with the hosted UI. The app attaches the caregiver's Cognito ID token to every API call.
 - **API** — API Gateway in front of Go Lambda functions. API Gateway rejects requests without a valid Cognito token; the Lambdas then check that the caller is a caregiver in the baby's family with access to that baby before any read or write.
 - **Storage** — DynamoDB holds families, caregivers and their baby access, baby profiles, and the logged events. Every item is keyed under its family, so one family's data cannot be reached through another family's keys.
-- **Infrastructure** — all AWS resources are defined in one AWS CDK (TypeScript) stack in `cdk/`, deployed to `us-east-1`.
+- **Infrastructure** — all AWS resources are defined in one AWS CDK (TypeScript) stack in `infra/`, deployed to `us-east-1`.
+- **Repository** — one repository: `apps/web` (the Angular app), `apps/api` (the Go Lambda serving the REST API), `apps/jobs/*` (single-purpose Go Lambdas triggered by events, never called over HTTP), and `infra/` (the CDK stack). Every buildable directory has a `Makefile`, and CI runs only `make` targets.
 
 ### Design components
 
@@ -92,7 +93,9 @@ Each component below is a low-level design under `docs/intent/`, owning its own 
 | Diapers | Wet, dirty, or both; optional stool color and consistency |
 | Sleep | Sleep start and end, current sleep state |
 | History & summaries | The timeline of entries, editing and deleting entries, daily totals |
-| Platform | The API, data storage model, and how authorization is enforced |
+| Platform | The API and its OpenAPI spec, the data storage model and naming, and how authorization is enforced |
+| Web app | Conventions every screen follows: loading indicators for server calls, display formatting, visual style, content security policy |
+| Engineering workflow | Makefiles and CI, toolchain versions, formatting, Claude Code hooks and agents, dependency updates |
 
 ## Key Design Decisions
 
