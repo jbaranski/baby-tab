@@ -65,10 +65,13 @@ backbook/     One-off Go programs for manual data fixes and migrations
 
 ## Adopting the Stack in a Project
 
-1. Copy `docs/intent/stack/` into the project's `docs/intent/`.
-2. List the stack in the project HLD's design components and reference it from product designs by spec ID.
-3. Record the project-specific values (names, tables and keys, domains, region) in the project's own designs.
-4. Reset the status markers in the copied spec files to reflect what exists in the new project.
+The stack is adopted by copying this folder; it assumes the project uses linked-intent development with an HLD at `docs/high-level-design.md`.
+
+1. Copy `docs/intent/stack/` into the project's `docs/intent/`, unchanged.
+2. In the project's HLD, add the stack to the design components and state that product designs cite `STACK-*` specs rather than restating them.
+3. In the project's instruction file (`AGENTS.md` or `CLAUDE.md`), add `docs/intent/stack/` to the navigation table.
+4. Record the project-specific values — project and stack names, table names and key schemas, domains, region, Cognito sign-up and identity-provider choices, visual style — in the project's own designs.
+5. Set every spec marked `[x]` in the copied spec files to `[ ]`, then mark `[x]` only what already exists and is tested in the new project. Leave `[D]` specs deferred.
 
 ## Decisions & Alternatives
 
