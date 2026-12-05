@@ -1,6 +1,6 @@
 .PHONY: sync-plugins
 
-PLUGINS := jeff-plugin-golang jeff-plugin-angular jeff-plugin-aws-solution-architect
+PLUGINS := jeff-plugin-angular jeff-plugin-aws-solution-architect jeff-plugin-golang jeff-plugin-project jeff-plugin-tailwind jeff-plugin-typescript jeff-plugin-shell-bash
 
 sync-plugins:
 	@mkdir -p .claude/agents .claude/skills
