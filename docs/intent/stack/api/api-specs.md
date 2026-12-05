@@ -1,0 +1,36 @@
+# API — EARS Specs
+
+## Contract
+
+- [ ] **STACK-API-001**: `apps/api/openapi.yaml` shall describe every API endpoint's path, method, parameters, request body, responses and authorization.
+- [ ] **STACK-API-002**: When an endpoint or parameter is added or changed, `apps/api/openapi.yaml` shall be updated and confirmed by a person before the handler or CDK code is changed.
+- [ ] **STACK-API-003**: If the Go handler code and `apps/api/openapi.yaml` disagree about an endpoint's behavior, then a person shall decide which is correct before either is changed to match the other.
+
+## Endpoint Registration
+
+- [ ] **STACK-API-010**: Each API endpoint shall be implemented in a Go handler under `apps/api/internal/handler/` and registered as an explicit API Gateway resource and method in the CDK stack, with the path, method and authorization given in `apps/api/openapi.yaml`.
+- [ ] **STACK-API-011**: Each API Gateway method registered in the CDK stack shall have an infra test asserting its resource path, HTTP method and authorizer.
+- [ ] **STACK-API-012**: Each query string parameter read by an API handler shall be declared in `apps/api/openapi.yaml` (`in: query`) with a `required` flag.
+- [ ] **STACK-API-013**: Each query string parameter read by an API handler shall be declared in its CDK method's `requestParameters` as `method.request.querystring.<name>` with the same required flag as in `apps/api/openapi.yaml`.
+- [ ] **STACK-API-014**: When a required query string parameter is missing or invalid, the API handler shall return HTTP 400.
+- [ ] **STACK-API-015**: Each CDK API method that declares a required query string parameter shall reference a request validator with `validateRequestParameters` enabled.
+
+## Service Layout
+
+- [ ] **STACK-API-020**: The HTTP API shall be served by a single Go Lambda built from `apps/api`.
+- [ ] **STACK-API-021**: Background work shall run in separate Go modules under `apps/jobs/`, each triggered by an event source (SQS, EventBridge, a DynamoDB Stream, or a Cognito trigger) and never invoked by the API Lambda or by another job.
+- [ ] **STACK-API-022**: `apps/api` shall keep request parsing, validation and response shaping in `internal/handler/`, one file per resource.
+- [ ] **STACK-API-023**: `apps/api` shall perform all DynamoDB access through `internal/db/`, one store per table, and code in `internal/handler/` shall not call DynamoDB directly.
+- [ ] **STACK-API-024**: The API shall identify the caller only from the Cognito ID token claims supplied by the API Gateway authorizer, never from the request body, path or query string.
+- [ ] **STACK-API-025**: When an API handler returns an error status, the response body shall be a JSON object of the form `{"error": "<message>"}`.
+- [ ] **STACK-API-026**: When the API receives `GET /version`, it shall return the git commit hash stamped into the API Lambda at build time.
+
+## DynamoDB Conventions
+
+- [ ] **STACK-API-030**: DynamoDB table names shall be string constants in Go code and in the CDK stack, never read from environment variables.
+- [ ] **STACK-API-031**: Each DynamoDB item written by the stack's Lambdas shall carry `created_at`, an ISO 8601 timestamp set when the item is created and never changed.
+- [ ] **STACK-API-032**: Each DynamoDB item written by the stack's Lambdas shall carry `updated_at`, an ISO 8601 timestamp set on every write.
+- [ ] **STACK-API-033**: Where a DynamoDB item expires, it shall carry `expires_at` as epoch seconds (Number), and its table's TTL attribute shall be `expires_at`.
+- [ ] **STACK-API-034**: Where a DynamoDB table is partitioned by user, its partition key shall be `id`, holding the user's email address.
+- [ ] **STACK-API-035**: Where a user-partitioned DynamoDB table needs a second user's email as its sort key, the sort key shall be named `<relationship>_id` (for example `friend_id`).
+- [ ] **STACK-API-036**: Short-lived records (such as invite codes) shall be stored in a single ephemeral DynamoDB table and expire through its `expires_at` TTL.

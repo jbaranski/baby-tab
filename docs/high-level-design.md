@@ -78,12 +78,13 @@ flowchart LR
 - **Authentication** — Amazon Cognito user pool with the hosted UI. The app attaches the caregiver's Cognito ID token to every API call.
 - **API** — API Gateway in front of Go Lambda functions. API Gateway rejects requests without a valid Cognito token; the Lambdas then check that the caller is a caregiver in the baby's family with access to that baby before any read or write.
 - **Storage** — DynamoDB holds families, caregivers and their baby access, baby profiles, and the logged events. Every item is keyed under its family, so one family's data cannot be reached through another family's keys.
-- **Infrastructure** — all AWS resources are defined in one AWS CDK (TypeScript) stack in `infra/`, deployed to `us-east-1`.
-- **Repository** — one repository: `apps/web` (the Angular app), `apps/api` (the Go Lambda serving the REST API), `apps/jobs/*` (single-purpose Go Lambdas triggered by events, never called over HTTP), and `infra/` (the CDK stack). Every buildable directory has a `Makefile`, and CI runs only `make` targets.
+- **Infrastructure** — all AWS resources are defined in one AWS CDK (TypeScript) stack, deployed to `us-east-1`.
+
+How the system is built — repository layout, build and CI, API and infrastructure conventions, frontend conventions — is the **stack**, a product-independent design in `docs/intent/stack/`. Product designs cite its specs (`STACK-*`) and never restate them.
 
 ### Design components
 
-Each component below is a low-level design under `docs/intent/`, owning its own requirements:
+Each product component below is a low-level design under `docs/intent/`, owning its own requirements:
 
 | Component | Covers |
 |---|---|
@@ -93,15 +94,15 @@ Each component below is a low-level design under `docs/intent/`, owning its own 
 | Diapers | Wet, dirty, or both; optional stool color and consistency |
 | Sleep | Sleep start and end, current sleep state |
 | History & summaries | The timeline of entries, editing and deleting entries, daily totals |
-| Platform | The API and its OpenAPI spec, the data storage model and naming, and how authorization is enforced |
-| Web app | Conventions every screen follows: loading indicators for server calls, display formatting, visual style, content security policy |
-| Engineering workflow | Makefiles and CI, toolchain versions, formatting, Claude Code hooks and agents, dependency updates |
+| Platform | The data model for families, babies, caregivers and events, its DynamoDB keys, and how per-baby authorization is enforced |
+
+The stack is a separate subtree, `docs/intent/stack/` (prefix `STACK`), with its own components: Workflow, API, Infra and Web.
 
 ## Key Design Decisions
 
 - **Shared, server-backed log rather than on-device storage.** Handoffs between caregivers are a primary reason to track at all, and an on-device log cannot show one caregiver's entries to another. The cost is accounts, a backend, and hosting; an on-device-only app would be simpler and free to run but would leave each phone with its own partial log. A self-hosted home server was also considered and rejected: it shares the log but is unreachable away from home and leaves the family maintaining hardware.
 - **The family is the tenant; access is granted per baby.** Siblings share caregivers, so inviting a caregiver once to a family is simpler than sharing each baby separately; per-baby access still lets a family limit a caregiver who looks after only one child. Two alternatives were considered. Sharing each baby individually, with no family, makes siblings a repeated chore and leaves no natural owner for shared settings. Family-wide access with no per-baby limit is simpler to authorize but cannot express "this caregiver looks after only one of our children". Because every authorization check is made against a specific baby, family-wide access is simply the case where a caregiver has access to every baby.
-- **AWS serverless stack: Cognito, API Gateway, Go Lambdas, DynamoDB, CDK; Angular frontend on Netlify.** This is the team's established stack, with existing conventions for each piece. Serverless keeps the running cost near zero for a single family's traffic, which is a few hundred requests a day.
+- **AWS serverless stack: Cognito, API Gateway, Go Lambdas, DynamoDB, CDK; Angular frontend on Netlify.** This is the team's established stack, with existing conventions for each piece; those conventions are the stack design, kept free of anything specific to this product so the same design serves other projects. Serverless keeps the running cost near zero for a single family's traffic, which is a few hundred requests a day.
 - **Edit after, not ask before.** Following the *Fast entry over complete entry* tenet, every event can be recorded with defaults and corrected later, so the edit path is a first-class feature (History & summaries), not an afterthought.
 
 ## Success Metrics

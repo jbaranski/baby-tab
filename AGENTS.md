@@ -27,6 +27,7 @@ Each phase's output is inspected — by the user or an inspector they name — b
 |---|---|
 | High-level design | `docs/high-level-design.md` |
 | Design tree (sub-HLDs, LLDs, their specs) | `docs/intent/` — one folder per node |
+| Stack conventions (build, CI, hooks, agents, API, infra, web) — product-independent | `docs/intent/stack/` |
 | EARS specs | beside each design doc as `{node}-specs.md` in the node's folder under `docs/intent/` |
 | Decision docs | `docs/decisions/` (project-level) and `docs/intent/<segment>/decisions/` |
 
