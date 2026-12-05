@@ -30,18 +30,21 @@
 - [ ] **FAM-032**: If a submitted join code matches no code, or matches a code whose expiry has passed, then the API shall return 404 and add no one.
 - [ ] **FAM-033**: If two caregivers submit the same join code concurrently, then the API shall add only the caregiver whose transaction deletes the code, and return 404 to the other.
 - [ ] **FAM-034**: If a caregiver who already belongs to a family submits a join code, then the API shall return 409, add no one, and leave the code valid.
+- [ ] **FAM-035**: When a caregiver whose membership is inactive joins a family with a valid join code, the API shall make them an active caregiver in that family.
 
 ## Membership
 
 - [ ] **FAM-040**: When a caregiver requests their family, the API shall return 200 with the family's name, the caller's role, the family's babies, and the family's caregivers identified by display name with the admin marked, and without any caregiver's email.
 - [ ] **FAM-041**: When a caregiver who belongs to no family requests their family, the API shall return 404.
-- [ ] **FAM-042**: When the admin requests to remove the display name of exactly one caregiver in their family other than themselves, the API shall delete that caregiver's membership and return 204.
-- [ ] **FAM-043**: If the admin requests to remove a display name that no caregiver in their family has, then the API shall return 404.
+- [ ] **FAM-042**: When the admin requests to remove the display name of exactly one active caregiver in their family other than themselves, the API shall mark that caregiver's membership inactive, keeping its email and display name, and return 204.
+- [ ] **FAM-043**: If the admin requests to remove a display name that no active caregiver in their family has, then the API shall return 404.
 - [ ] **FAM-044**: If the admin requests to remove their own display name, then the API shall return 409 and change nothing.
 - [ ] **FAM-045**: When a removed caregiver next opens the app, the web app shall show the Get started screen.
 - [ ] **FAM-046**: While any caregiver views the family screen, the web app shall show the family's name and list its babies and its caregivers by display name, with the admin marked.
 - [ ] **FAM-047**: While the admin views the family screen, the web app shall show a remove action next to each caregiver other than the admin.
-- [ ] **FAM-048**: If the admin requests to remove a display name that more than one caregiver in their family has, then the API shall return 409 and remove no one.
+- [ ] **FAM-048**: If the admin requests to remove a display name that more than one active caregiver in their family has, then the API shall return 409 and remove no one.
+- [ ] **FAM-049**: When the admin removes a caregiver, the API shall not change the caregiver's Cognito account.
+- [ ] **FAM-063**: While a caregiver's membership is inactive and they have no active membership, the API and web app shall treat them as belonging to no family, and shall exclude them from the family's caregiver list and from display-name matching for removal.
 
 ## Babies
 

@@ -46,6 +46,12 @@ A caregiver who belongs to a family never sees the Get started screen; a caregiv
 
 The admin cannot be removed, and there is no way to promote another caregiver to admin.
 
+## Removing a Caregiver
+
+The admin removes a caregiver by display name. Removal marks the caregiver's membership **inactive**; the record, with the caregiver's email and display name, stays, so entries they logged still show who logged them. Removal does not touch the caregiver's Cognito account: they can still sign in, and the app treats them as belonging to no family, so they see the Get started screen and can start a family or join one with a new code. Joining a family with a code makes them active in that family again.
+
+Throughout this design, "belongs to a family" and "caregivers in the family" mean active caregivers. The family screen lists active caregivers only, and removal by display name matches active caregivers only.
+
 ## Join Code
 
 The join code is how a new caregiver gets into a family, and works the way the admin would share a short code by text or out loud:
@@ -84,7 +90,7 @@ The caller is identified by their email from the Cognito ID token (`STACK-API-02
 | `/family/code` | GET | Admin | — | 200: `{ "code", "expiresAt" }` | 403 not admin; 404 no current code |
 | `/family/code` | POST | Admin | — | 201: `{ "code", "expiresAt" }`, replacing any existing code | 403 not admin |
 | `/family/code` | DELETE | Admin | — | 204 | 403 not admin |
-| `/family/caregivers/{displayName}` | DELETE | Admin | — | 204 | 403 not admin; 404 no caregiver in the family has that display name; 409 the display name is the admin's, or more than one caregiver in the family has it |
+| `/family/caregivers/{displayName}` | DELETE | Admin | — | 204: the caregiver is marked inactive | 403 not admin; 404 no active caregiver in the family has that display name; 409 the display name is the admin's, or more than one active caregiver in the family has it |
 | `/babies` | POST | Admin | `{ "name" }` | 201: the new baby | 400 invalid name; 403 not admin; 404 caller has no family |
 | `/babies/{babyId}` | PATCH | Any caregiver with access to the baby | `{ "name"?, "dateOfBirth"? }` (`dateOfBirth: null` clears it) | 200: the updated baby | 400 invalid field; 404 baby not in the caller's family |
 
@@ -102,6 +108,7 @@ Every endpoint requires the Cognito authorizer. The family returned by `GET /fam
 | Profile at setup | Family name and baby name; date of birth optional, added later | Name and date of birth required; also birth weight, sex and photo | Parents may set up the app before the birth or not have every detail at hand. Asking only for a name gets them logging immediately, per *Fast entry over complete entry*. |
 | Where the family is created | An explicit API call from the Get started screen | Cognito post-confirmation trigger creating a family for every new account | A new account may be joining an existing family; creating a family at sign-up would leave joiners with an empty family to discard. |
 | Caregiver identifier | Email address from the ID token in storage; display name everywhere caregivers see each other | Cognito `sub`; showing emails | Matches the stack's user-identifier and display-name conventions (`STACK-API-034`, `STACK-API-045`). Email changes are not supported; see Deferred. |
+| Removing a caregiver | Mark the membership inactive, keeping email and display name | Delete the membership | Entries the caregiver logged must still show who logged them (the HLD's soft-deletion decision). |
 | Unauthorized baby access | 404 | 403 | A 403 would confirm that a baby ID exists in another family. |
 
 ## Open Questions & Future Decisions
