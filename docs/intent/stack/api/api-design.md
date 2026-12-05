@@ -48,7 +48,7 @@ Table names are hardcoded constants in Go and in CDK. Attribute names are consis
 | `id` | where a table is partitioned by user, the partition key, holding the user's email |
 | `<relationship>_id` | a second user's email used as a sort key in a user-partitioned table (e.g. `friend_id`) |
 
-Short-lived records, such as invite codes, live in one ephemeral table and expire through its `expires_at` TTL. Tables partitioned by something other than the user name their keys in the product's storage design.
+Short-lived records, such as invite codes, live in one ephemeral table and expire through its `expires_at` TTL. DynamoDB deletes expired items lazily, sometimes days late, so code reading an item with `expires_at` treats it as absent once that time has passed, and a record consumed by an action (an accepted invite code) is deleted in the same transaction as the action's writes. Tables partitioned by something other than the user name their keys in the product's storage design.
 
 ## Decisions & Alternatives
 

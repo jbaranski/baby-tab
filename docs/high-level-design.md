@@ -88,7 +88,7 @@ Each product component below is a low-level design under `docs/intent/`, owning 
 
 | Component | Covers |
 |---|---|
-| Family & access | Sign-in, creating a family, adding babies and their profiles, inviting caregivers |
+| Family & access | Signing up, starting a family or joining one with a join code, adding babies and their profiles, the family admin's controls |
 | Home screen | The one-tap buttons, running timers, and at-a-glance status |
 | Feeding | Breastfeeds (side, start, end), bottle feeds (amount, breast milk or formula) |
 | Diapers | Wet, dirty, or both; optional stool color and consistency |

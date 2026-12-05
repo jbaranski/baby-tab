@@ -31,7 +31,7 @@ The API is a REST API with stage-level throttling and with each resource and met
 
 ## Cognito
 
-One user pool signs users in by email (case-insensitive), auto-verifies email, and recovers accounts by email only. The app client is public — no secret — and uses the OAuth authorization code grant through the hosted UI with the `openid`, `email` and `profile` scopes; the frontend adds PKCE. The hosted UI is served on a custom domain. All user pool triggers are handled by a single Go Lambda, `apps/jobs/cognito-event-handler`, which branches on the trigger source. Whether self sign-up is open and which external identity providers are offered are product decisions.
+One user pool signs users in by email (case-insensitive), auto-verifies email, and recovers accounts by email only. The app client is public — no secret — and uses the OAuth authorization code grant through the hosted UI with the `openid`, `email` and `profile` scopes; the frontend adds PKCE. The hosted UI is served on a custom domain. All user pool triggers are handled by a single Go Lambda, `apps/jobs/cognito-event-handler`, which branches on the trigger source. Anyone can sign up through the hosted UI, and Cognito's own email-and-password accounts are the only identity provider.
 
 ## Infra Tests
 
@@ -45,6 +45,7 @@ Infra tests synthesize the stack with the CDK assertions library under Vitest. A
 | Log retention | 5 days | Never expire; longer retention | Logs are for debugging recent requests; short retention keeps CloudWatch cost near zero. [inferred] |
 | Lambda architecture | ARM64 on `provided.al2023` | x86_64; managed Go runtime | ARM64 is cheaper per GB-second; `provided.al2023` is the supported runtime for Go binaries. [inferred] |
 | DynamoDB billing | On-demand | Provisioned capacity | Traffic is small and bursty; on-demand costs nothing at idle and needs no capacity tuning. [inferred] |
+| Sign-up and identity providers | Open self sign-up; Cognito accounts only | Invite-only sign-up with operator-created accounts; social identity providers such as Google | Open sign-up lets a new user start without an operator. One identity provider keeps each person to one account per email and needs no external provider configuration. |
 | Cognito triggers | One Lambda for all triggers | One Lambda per trigger | Triggers share user-pool context and code; one function keeps permissions and deployment in one place. [inferred] |
 | CI credentials | GitHub OIDC role | Stored IAM access keys | No long-lived secret to leak or rotate. |
 

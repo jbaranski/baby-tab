@@ -33,6 +33,8 @@
 - [ ] **STACK-INFRA-031**: The Cognito app client shall have no client secret and shall use the OAuth authorization code grant with the `openid`, `email` and `profile` scopes.
 - [ ] **STACK-INFRA-032**: The Cognito hosted UI shall be served on a custom domain under the project's domain.
 - [ ] **STACK-INFRA-033**: Every Cognito user pool trigger shall be handled by the single Go Lambda built from `apps/jobs/cognito-event-handler`.
+- [ ] **STACK-INFRA-034**: The Cognito user pool shall allow self sign-up through the hosted UI.
+- [ ] **STACK-INFRA-035**: The Cognito app client shall support only the Cognito user pool as identity provider.
 
 ## Infra Tests
 

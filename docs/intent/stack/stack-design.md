@@ -70,7 +70,7 @@ The stack is adopted by copying this folder; it assumes the project uses linked-
 1. Copy `docs/intent/stack/` into the project's `docs/intent/`, unchanged.
 2. In the project's HLD, add the stack to the design components and state that product designs cite `STACK-*` specs rather than restating them.
 3. In the project's instruction file (`AGENTS.md` or `CLAUDE.md`), add `docs/intent/stack/` to the navigation table.
-4. Record the project-specific values — project and stack names, table names and key schemas, domains, region, Cognito sign-up and identity-provider choices, visual style — in the project's own designs.
+4. Record the project-specific values — project and stack names, table names and key schemas, domains, region, visual style — in the project's own designs.
 5. Set every spec marked `[x]` in the copied spec files to `[ ]`, then mark `[x]` only what already exists and is tested in the new project. Leave `[D]` specs deferred.
 
 ## Decisions & Alternatives

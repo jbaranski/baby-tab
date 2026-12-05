@@ -34,3 +34,5 @@
 - [ ] **STACK-API-034**: Where a DynamoDB table is partitioned by user, its partition key shall be `id`, holding the user's email address.
 - [ ] **STACK-API-035**: Where a user-partitioned DynamoDB table needs a second user's email as its sort key, the sort key shall be named `<relationship>_id` (for example `friend_id`).
 - [ ] **STACK-API-036**: Short-lived records (such as invite codes) shall be stored in a single ephemeral DynamoDB table and expire through its `expires_at` TTL.
+- [ ] **STACK-API-037**: When code reads a DynamoDB item whose `expires_at` is in the past, it shall treat the item as absent.
+- [ ] **STACK-API-038**: When an action consumes a short-lived record (such as accepting an invite code), the record's deletion and the action's writes shall be one DynamoDB transaction conditioned on the record still existing.
