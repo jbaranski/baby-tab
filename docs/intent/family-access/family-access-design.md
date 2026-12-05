@@ -70,8 +70,9 @@ A family has a **name**, set when it is started and changeable by any caregiver.
 
 A baby's profile is a **name**, required, and a **date of birth**, optional and added whenever it is known. The admin adds the first baby when starting the family and adds any later babies — a rare event (a new sibling) that does not need to be open to every caregiver. Adding a baby asks only for the name; any caregiver can then edit the baby's name and date of birth. Every caregiver in the family has access to a new baby as soon as it is added.
 
-- Family name and baby name: 1–40 characters after trimming surrounding whitespace.
-- Date of birth: a calendar date (`YYYY-MM-DD`), not in the future, and removable once set.
+- Family name and baby name: 1–40 Unicode characters after trimming surrounding whitespace.
+- Date of birth: a calendar date (`YYYY-MM-DD`), no later than one day after the current UTC date (so a caregiver ahead of UTC can enter today's local date), and removable once set.
+- Order: babies in the order they were added; caregivers with the admin first, then by display name.
 
 ## Family Screen
 

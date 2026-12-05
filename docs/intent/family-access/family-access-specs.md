@@ -34,7 +34,7 @@
 
 ## Membership
 
-- [ ] **FAM-040**: When a caregiver requests their family, the API shall return 200 with the family's name, the caller's role, the family's babies, and the family's caregivers identified by display name with the admin marked, and without any caregiver's email.
+- [ ] **FAM-040**: When a caregiver requests their family, the API shall return 200 with the family's name, the caller's role, the family's babies in the order they were added, and the family's caregivers identified by display name with the admin first and the rest ordered by display name, and without any caregiver's email.
 - [ ] **FAM-041**: When a caregiver who belongs to no family requests their family, the API shall return 404.
 - [ ] **FAM-042**: When the admin requests to remove the display name of exactly one active caregiver in their family other than themselves, the API shall mark that caregiver's membership inactive, keeping its email and display name, and return 204.
 - [ ] **FAM-043**: If the admin requests to remove a display name that no active caregiver in their family has, then the API shall return 404.
@@ -52,9 +52,9 @@
 - [ ] **FAM-051**: When a baby is added to a family, every caregiver in that family shall have access to it.
 - [ ] **FAM-052**: When a caregiver of any role submits a valid name or date of birth for a baby in their family, the API shall update those fields and return 200 with the baby.
 - [ ] **FAM-053**: When a caregiver of any role submits `dateOfBirth: null` for a baby in their family, the API shall remove the baby's date of birth.
-- [ ] **FAM-054**: If a submitted family name or baby name is empty or longer than 40 characters after trimming surrounding whitespace, then the API shall return 400 and change nothing.
+- [ ] **FAM-054**: If a submitted family name or baby name is empty or longer than 40 Unicode characters after trimming surrounding whitespace, then the API shall return 400 and change nothing.
 - [ ] **FAM-055**: The API shall store family names and baby names with surrounding whitespace trimmed.
-- [ ] **FAM-056**: If a date of birth is not a valid `YYYY-MM-DD` calendar date or is later than the current date, then the API shall return 400.
+- [ ] **FAM-056**: If a date of birth is not a valid `YYYY-MM-DD` calendar date or is later than one day after the current UTC date, then the API shall return 400.
 - [ ] **FAM-057**: If a caregiver adds a baby while belonging to no family, then the API shall return 404.
 - [ ] **FAM-058**: If a caregiver of any role requests to update a baby that does not exist or is not in their family, then the API shall return 404.
 - [ ] **FAM-059**: While any caregiver views the family screen, the web app shall offer renaming the family and editing each baby's name and date of birth.
