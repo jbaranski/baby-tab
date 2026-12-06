@@ -22,7 +22,7 @@
 - [ ] **STACK-API-022**: `apps/api` shall keep request parsing, validation and response shaping in `internal/handler/`, one file per resource.
 - [ ] **STACK-API-023**: `apps/api` shall perform all DynamoDB access through `internal/db/`, one store per table, and code in `internal/handler/` shall not call DynamoDB directly.
 - [ ] **STACK-API-024**: The API shall identify the caller only from the Cognito ID token claims supplied by the API Gateway authorizer, never from the request body, path or query string.
-- [ ] **STACK-API-025**: When an API handler returns an error status, the response body shall be a JSON object of the form `{"error": "<message>"}`.
+- [ ] **STACK-API-025**: When an API handler returns an error status, the response body shall be a JSON object of the form `{"code": "<snake_case_code>", "error": "<message>"}`.
 - [ ] **STACK-API-026**: When the API receives `GET /version`, it shall return the git commit hash stamped into the API Lambda at build time.
 - [ ] **STACK-API-027**: API request and response bodies shall be JSON objects whose field names are snake_case.
 
@@ -36,7 +36,7 @@
 - [ ] **STACK-API-045**: The API shall identify users other than the caller by display name in every request and response, and shall never return another user's email.
 - [ ] **STACK-API-046**: If an endpoint identifies another user by display name and more than one user in the caller's scope has that display name, then the API shall return 409 and change nothing.
 - [ ] **STACK-API-047**: The API shall not create user profile items.
-- [ ] **STACK-API-048**: If a request needs the caller's profile item and none exists, then the API shall return 404.
+- [ ] **STACK-API-048**: If `GET` or `PUT /settings` finds no profile item for the caller, then the API shall return 404 with code `profile_not_found`.
 - [ ] **STACK-API-049**: The API shall determine which data a caller may access from DynamoDB on every request, never from ID token claims other than the caller's identity.
 
 ## DynamoDB Conventions
@@ -50,3 +50,17 @@
 - [ ] **STACK-API-036**: Short-lived records (such as invite codes) shall be stored in a single ephemeral DynamoDB table and expire through its `expires_at` TTL.
 - [ ] **STACK-API-037**: When code reads a DynamoDB item whose `expires_at` is in the past, it shall treat the item as absent.
 - [ ] **STACK-API-038**: When an action consumes a short-lived record (such as accepting an invite code), the record's deletion and the action's writes shall be one DynamoDB transaction conditioned on the record still existing.
+
+## REST Conventions
+
+- [ ] **STACK-API-050**: API paths shall name collections with plural nouns, place each item beneath its collection (`/<collection>/{id}`), name singleton resources with singular nouns, and contain no verbs.
+- [ ] **STACK-API-051**: API request bodies shall not carry a field that selects an operation (such as `action`).
+- [ ] **STACK-API-052**: Each `PUT` endpoint shall require every writable field of its resource and replace the whole resource.
+- [ ] **STACK-API-053**: Each `PATCH` endpoint shall change only the fields present in the request and leave omitted fields unchanged.
+- [ ] **STACK-API-054**: When a `POST` creates a resource, the API shall return 201 with the created resource, and with a `Location` header holding the resource's path when that path differs from the request path.
+- [ ] **STACK-API-055**: When a `PUT` or `DELETE` succeeds, the API shall return 204 with no body, and a `DELETE` of something already absent or inactive shall also succeed where the endpoint's spec says it is idempotent.
+- [ ] **STACK-API-056**: If a request is malformed or fails validation of its own fields (invalid JSON, missing field, wrong type, format or length), then the API shall return 400.
+- [ ] **STACK-API-057**: If a well-formed request body refers to something that does not exist or is no longer valid (such as an unknown or expired code), then the API shall return 422, reserving 404 for a resource named by the path that does not exist or is not visible to the caller.
+- [ ] **STACK-API-058**: If an endpoint other than `/settings` needs the caller's profile item and none exists, then the API shall return 500 with code `profile_missing` and log an error naming the caller.
+- [ ] **STACK-API-059**: Each error response in `apps/api/openapi.yaml` shall list, as an `enum`, every `code` value the endpoint can return with that status.
+- [ ] **STACK-API-060**: Error `code` values shall be stable snake_case identifiers; changing an existing code's meaning or removing it is a breaking API change.

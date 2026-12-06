@@ -82,18 +82,20 @@ Every caregiver can open the family screen, which shows the family's name and li
 
 The caller is identified by their email from the Cognito ID token (`STACK-API-024`), which is also the caregiver's ID in storage (`STACK-API-034`); other caregivers appear only by display name (`STACK-API-045`). All errors use the stack's error body (`STACK-API-025`).
 
-| Endpoint | Method | Who | Request | Success | Errors |
+| Endpoint | Method | Who | Request | Success | Errors (status `code`) |
 |---|---|---|---|---|---|
-| `/family` | GET | Any signed-in user | — | 200: the caller's family — its name, the caller's role, the babies, and the caregivers by display name with the admin marked | 404 if the caller has no family |
-| `/family` | POST | A user with no family | `{ "name", "baby_name" }` | 201: the new family | 400 invalid name; 409 caller already has a family |
-| `/family` | PATCH | Any caregiver | `{ "name" }` | 200: the family | 400 invalid name; 404 caller has no family |
-| `/family/join` | POST | A user with no family | `{ "code" }` | 200: the joined family | 400 malformed code; 404 code not found or expired; 409 caller already has a family |
-| `/family/code` | GET | Admin | — | 200: `{ "code", "expires_at" }` | 403 not admin; 404 no current code |
-| `/family/code` | POST | Admin | — | 201: `{ "code", "expires_at" }`, replacing any existing code | 403 not admin |
-| `/family/code` | DELETE | Admin | — | 204 | 403 not admin |
-| `/family/caregivers/{displayName}` | DELETE | Admin | — | 204: the caregiver is marked inactive | 403 not admin; 404 no active caregiver in the family has that display name; 409 the display name is the admin's, or more than one active caregiver in the family has it |
-| `/babies` | POST | Admin | `{ "name" }` | 201: the new baby | 400 invalid name; 403 not admin; 404 caller has no family |
-| `/babies/{babyId}` | PATCH | Any caregiver with access to the baby | `{ "name"?, "date_of_birth"? }` (`date_of_birth: null` clears it) | 200: the updated baby | 400 invalid field; 404 baby not in the caller's family |
+| `/family` | GET | Any signed-in user | — | 200: the caller's family — its name, the caller's role, the babies, and the caregivers by display name with the admin marked | 404 `family_not_found` |
+| `/family` | POST | A user with no family | `{ "name", "baby_name" }` | 201: the new family | 400 `invalid_request`; 409 `already_in_family`; 500 `profile_missing` |
+| `/family` | PATCH | Any caregiver | `{ "name" }` | 200: the family | 400 `invalid_request`; 404 `family_not_found` |
+| `/family/caregivers` | POST | A user with no family | `{ "code" }` | 201: the joined family, `Location: /family` | 400 `invalid_request`; 409 `already_in_family`; 422 `join_code_invalid` (unknown or expired); 500 `profile_missing` |
+| `/family/caregivers/{displayName}` | DELETE | Admin | — | 204: the caregiver is marked inactive | 400 `invalid_request`; 403 `not_admin`; 404 `family_not_found`, `caregiver_not_found`; 409 `cannot_remove_admin`, `display_name_ambiguous` |
+| `/family/code` | GET | Admin | — | 200: `{ "code", "expires_at" }` | 403 `not_admin`; 404 `family_not_found`, `join_code_not_found` |
+| `/family/code` | POST | Admin | — | 201: `{ "code", "expires_at" }`, replacing any existing code | 403 `not_admin`; 404 `family_not_found`; 409 `join_code_changed` |
+| `/family/code` | DELETE | Admin | — | 204, whether or not a code existed | 403 `not_admin`; 404 `family_not_found`; 409 `join_code_changed` |
+| `/family/babies` | POST | Admin | `{ "name" }` | 201: the new baby, `Location: /family/babies/{babyId}` | 400 `invalid_request`; 403 `not_admin`; 404 `family_not_found` |
+| `/family/babies/{babyId}` | PATCH | Any caregiver with access to the baby | `{ "name"?, "date_of_birth"? }` (`date_of_birth: null` clears it) | 200: the updated baby | 400 `invalid_request`; 404 `family_not_found`, `baby_not_found` |
+
+Every response may also carry 401 `unauthorized` and 429 `rate_limited` from API Gateway, and 500 `internal_error`.
 
 Every endpoint requires the Cognito authorizer. The family returned by `GET /family` lists only the caller's own family; a baby outside the caller's family is reported as not found, never as forbidden, so its existence is not revealed.
 

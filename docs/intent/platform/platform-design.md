@@ -56,7 +56,7 @@ Changes that span tables are single DynamoDB transactions, each conditioned so t
 | Replace the join code | Delete the family's existing code, if any; put the new code; set the family's `join_code` to the new code | New code does not already exist; the family's `join_code` is still the code read before the transaction (or absent) |
 | Revoke the join code | Delete the family's code, if any; remove the family's `join_code` | The family's `join_code` is still the code read before the transaction |
 
-When a transaction is cancelled, the API reads the cancellation reasons, with the failing item's old values, to tell the causes apart: for joining, a failed code condition is 404; a profile that already has a `family_id` is 409; a missing profile is 404 (`STACK-API-048`).
+When a transaction is cancelled, the API reads the cancellation reasons, with the failing item's old values, to tell the causes apart: for joining, a failed code condition is 422 `join_code_invalid`; a profile that already has a `family_id` is 409 `already_in_family`; a missing profile is 500 `profile_missing` (`STACK-API-058`).
 
 ## Decisions & Alternatives
 

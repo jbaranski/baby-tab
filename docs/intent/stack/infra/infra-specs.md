@@ -26,6 +26,7 @@
 - [ ] **STACK-INFRA-022**: The stack shall define one request validator with `validateRequestParameters` enabled, shared by every method that has a required query string parameter.
 - [ ] **STACK-INFRA-023**: The API's CORS preflight shall allow only the app's origin and `http://localhost:4200`.
 - [ ] **STACK-INFRA-024**: The API's 4XX and 5XX gateway responses shall include the same CORS headers as successful responses.
+- [ ] **STACK-INFRA-025**: The API's gateway responses shall return the stack's error body (`code` and `error`), with code `unauthorized` for `UNAUTHORIZED`, `rate_limited` for `THROTTLED`, `invalid_request` for `BAD_REQUEST_PARAMETERS` and `BAD_REQUEST_BODY`, `not_found` for `RESOURCE_NOT_FOUND` and `MISSING_AUTHENTICATION_TOKEN`, and `internal_error` for `DEFAULT_5XX`.
 
 ## Cognito
 
