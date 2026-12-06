@@ -56,7 +56,7 @@ Changes that span tables are single DynamoDB transactions, each conditioned so t
 | Replace the join code | Delete the family's existing code, if any; put the new code; set the family's `join_code` to the new code | New code does not already exist; the family's `join_code` is still the code read before the transaction (or absent) |
 | Revoke the join code | Delete the family's code, if any; remove the family's `join_code` | The family's `join_code` is still the code read before the transaction |
 
-When a transaction is cancelled, the API reads the cancellation reasons to tell the causes apart — for joining, a failed code condition is 404 and a failed profile condition is 409.
+When a transaction is cancelled, the API reads the cancellation reasons, with the failing item's old values, to tell the causes apart: for joining, a failed code condition is 404; a profile that already has a `family_id` is 409; a missing profile is 404 (`STACK-API-048`).
 
 ## Decisions & Alternatives
 
@@ -66,6 +66,7 @@ When a transaction is cancelled, the API reads the cancellation reasons to tell 
 | Finding the caller's family | `family_id` on the user profile | A GSI on `BabyTabCaregivers` by `caregiver_id` | One read with no index, and a condition on the profile attribute enforces one family per caregiver atomically. A GSI is eventually consistent and cannot carry a uniqueness condition. Supporting several families later adds the GSI. |
 | Per-baby access storage | `baby_access` on the membership, `all` for now | One access item per caregiver per baby | Keeps "every baby" a single attribute rather than an item to write for each caregiver whenever a baby is added, while still giving the check a per-baby answer. |
 | Finding a family's join code | `join_code` attribute on the family item | A GSI on the ephemeral table by `family_id` | A strongly consistent read and a condition on the family item guarantee one current code: two near-simultaneous "generate" requests cannot both succeed, and a code just generated is visible immediately. A GSI is eventually consistent, so it allows both. |
+| Where authorization data comes from | DynamoDB reads on every request | `family_id` and `role` as ID token claims | Follows `STACK-API-049`: a removed caregiver's token would keep their family access until it expires, up to a day. |
 | Authorization failures | 404 for missing family or inaccessible baby; 403 only for a role failure inside the caller's own family | 403 for every failure | A 403 for another family's baby would confirm that the baby exists. |
 | IDs | Random UUIDs | Sequential numbers; names | Unguessable, need no counter, and stay stable when names change. |
 

@@ -31,3 +31,4 @@
 - [ ] **PLAT-027**: When the admin requests the current join code, the API shall read the family's `join_code` with a strongly consistent read and the code's `BabyTabEphemeral` item, and treat the code as absent if either is missing or `expires_at` has passed.
 - [ ] **PLAT-028**: If a join-code generate or revoke transaction is cancelled because the family's `join_code` changed, then the API shall return 409 and change nothing.
 - [ ] **PLAT-025**: If a start-family transaction is cancelled because the caller's profile already has a `family_id`, then the API shall return 409.
+- [ ] **PLAT-029**: If a start-family or join transaction is cancelled because the caller has no `BabyTabUsers` profile, then the API shall return 404.

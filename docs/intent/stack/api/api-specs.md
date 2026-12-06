@@ -34,6 +34,9 @@
 - [ ] **STACK-API-044**: If a user sends `PATCH /settings` with a `display_name` that is empty, longer than 12 characters, or contains characters other than letters and digits, then the API shall return 400 and change nothing.
 - [ ] **STACK-API-045**: The API shall identify users other than the caller by display name in every request and response, and shall never return another user's email.
 - [ ] **STACK-API-046**: If an endpoint identifies another user by display name and more than one user in the caller's scope has that display name, then the API shall return 409 and change nothing.
+- [ ] **STACK-API-047**: The API shall not create user profile items.
+- [ ] **STACK-API-048**: If a request needs the caller's profile item and none exists, then the API shall return 404.
+- [ ] **STACK-API-049**: The API shall determine which data a caller may access from DynamoDB on every request, never from ID token claims other than the caller's identity.
 
 ## DynamoDB Conventions
 

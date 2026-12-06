@@ -36,9 +36,11 @@ apps/api/
 
 The caller's identity comes from the Cognito ID token claims that the authorizer passes to the Lambda, never from the request body, path or query. Errors are JSON objects with a single `error` message. A `GET /version` endpoint returns the commit the Lambda was built from.
 
+Who may access what — relationships between users and the data they share — is read from DynamoDB on every request, never from token claims. A token cannot be revoked before it expires, so a relationship carried in a claim would outlive its removal. Token claims carry only the caller's identity and flags that tolerate being stale until the next token refresh.
+
 ## User Profiles
 
-Every user has a profile item in the project's users table, keyed by `id` (their email). The Cognito event handler creates it when the user confirms sign-up, with a random 8-character display name, so a profile exists before the user's first API call. Users change their display name through `GET` and `PATCH /settings`; a product adds its own per-user settings to the same item and endpoints.
+Every user has a profile item in the project's users table, keyed by `id` (their email). The Cognito event handler creates it when the user confirms sign-up, with a random 8-character display name, so a profile exists before the user's first API call. Users change their display name through `GET` and `PATCH /settings`; a product adds its own per-user settings to the same item and endpoints. The API never creates a profile: if the trigger did not create one, requests that need it answer 404.
 
 A user's email is never shown to other users. Wherever the API returns or accepts another user, it uses their display name. Display names are not unique: when an endpoint takes a display name to identify another user and more than one user in the caller's scope has it, the endpoint returns 409 rather than guess.
 
@@ -64,6 +66,7 @@ Short-lived records, such as invite codes, live in one ephemeral table and expir
 | Route registration | Explicit API Gateway resource and method per endpoint | `{proxy+}` catch-all routed in the Lambda | Explicit routes let the gateway apply the authorizer and request validation per method and reject unknown paths before the Lambda runs. The cost — three places to keep in step — is covered by infra tests on every route. |
 | Code layout | `handler/` per resource, `db/` per table | Handlers calling DynamoDB directly | Isolating DynamoDB access gives handlers a mockable store interface and keeps all query and key logic in one place per table. |
 | Caller identity | Authorizer-supplied token claims | A user identifier in the request | A request-supplied identity would let any signed-in user act as another. |
+| Authorization relationships | Read from DynamoDB on every request | Carried in ID token claims added by the pre-token-generation trigger | ID tokens are valid for up to a day and cannot be revoked; a removed relationship would keep working until the token expires, and a new one would need a forced token refresh. The DynamoDB reads cost single-digit milliseconds and a fraction of a cent per thousand requests. |
 | Identifying other users | Display name, chosen by the user, starting as a random code | Email address; a unique username | Email is private and should not be revealed to other users. Unique usernames need a claim-and-release mechanism; non-unique display names with a 409 on ambiguity cover the rare collision without one. |
 | Short-lived records | One ephemeral table with TTL | A TTL attribute on each feature's table; scheduled cleanup jobs | One table with DynamoDB TTL deletes expired items at no cost and keeps expiring data out of long-lived tables. |
 
