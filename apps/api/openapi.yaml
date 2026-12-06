@@ -1,0 +1,602 @@
+openapi: 3.0.3
+info:
+  title: baby-tab API
+  description: |
+    API for tracking a newborn's care, shared by the caregivers of a family.
+
+    Every endpoint requires a Cognito ID token. Family-scoped endpoints answer 404 when the caller
+    belongs to no family (or their membership is inactive). A baby outside the caller's family is
+    reported as 404, never 403. Endpoints marked "Admin only" answer 403 to a caregiver who is not
+    the family's admin. Other caregivers are identified by display name; emails are never returned.
+
+    Responses larger than 1 KB are gzip-compressed when the request includes `Accept-Encoding: gzip`.
+  version: 1.0.0
+
+security:
+  - CognitoJWT: []
+
+components:
+  securitySchemes:
+    CognitoJWT:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: AWS Cognito ID token
+
+  headers:
+    AccessControlAllowOrigin:
+      schema:
+        type: string
+        description: The app's origin
+
+  parameters:
+    BabyId:
+      name: babyId
+      in: path
+      required: true
+      description: The baby's ID
+      schema:
+        type: string
+        format: uuid
+    DisplayName:
+      name: displayName
+      in: path
+      required: true
+      description: A caregiver's display name, as returned by GET /family
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9]{1,12}$'
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    Settings:
+      type: object
+      required: [display_name]
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 12
+          pattern: '^[A-Za-z0-9]{1,12}$'
+          description: The caller's display name, shown to the other caregivers in their family. Starts as a random 8-character code.
+
+    FamilyName:
+      type: string
+      minLength: 1
+      maxLength: 40
+      description: 1-40 Unicode characters after trimming surrounding whitespace; stored trimmed.
+
+    BabyName:
+      type: string
+      minLength: 1
+      maxLength: 40
+      description: 1-40 Unicode characters after trimming surrounding whitespace; stored trimmed.
+
+    Baby:
+      type: object
+      required: [id, name, date_of_birth]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          $ref: '#/components/schemas/BabyName'
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+          description: YYYY-MM-DD, or null when not yet entered.
+
+    Caregiver:
+      type: object
+      required: [display_name, role]
+      properties:
+        display_name:
+          type: string
+        role:
+          type: string
+          enum: [admin, caregiver]
+
+    Family:
+      type: object
+      required: [name, role, babies, caregivers]
+      properties:
+        name:
+          $ref: '#/components/schemas/FamilyName'
+        role:
+          type: string
+          enum: [admin, caregiver]
+          description: The caller's role in the family.
+        babies:
+          type: array
+          description: The family's babies, in the order they were added.
+          items:
+            $ref: '#/components/schemas/Baby'
+        caregivers:
+          type: array
+          description: The family's active caregivers, admin first, then ordered by display name.
+          items:
+            $ref: '#/components/schemas/Caregiver'
+
+    JoinCode:
+      type: object
+      required: [code, expires_at]
+      properties:
+        code:
+          type: string
+          pattern: '^[A-Za-z0-9]{8}$'
+          example: aB3kX9mZ
+        expires_at:
+          type: string
+          format: date-time
+          description: When the code expires, 48 hours after it was generated.
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      headers:
+        access-control-allow-origin:
+          $ref: '#/components/headers/AccessControlAllowOrigin'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: Missing or invalid token
+      headers:
+        access-control-allow-origin:
+          $ref: '#/components/headers/AccessControlAllowOrigin'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotAdmin:
+      description: The caller is not the family's admin
+      headers:
+        access-control-allow-origin:
+          $ref: '#/components/headers/AccessControlAllowOrigin'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NoFamily:
+      description: The caller belongs to no family
+      headers:
+        access-control-allow-origin:
+          $ref: '#/components/headers/AccessControlAllowOrigin'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NoProfile:
+      description: The caller has no user profile
+      headers:
+        access-control-allow-origin:
+          $ref: '#/components/headers/AccessControlAllowOrigin'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Conflict:
+      description: Conflict
+      headers:
+        access-control-allow-origin:
+          $ref: '#/components/headers/AccessControlAllowOrigin'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    TooManyRequests:
+      description: Rate limit exceeded
+      headers:
+        access-control-allow-origin:
+          $ref: '#/components/headers/AccessControlAllowOrigin'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+paths:
+  /family:
+    get:
+      summary: Get the caller's family
+      operationId: getFamily
+      responses:
+        '200':
+          description: The caller's family
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Family'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NoFamily'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+    post:
+      summary: Start a family
+      description: |
+        Creates a family with the given name, makes the caller its admin, and adds the first baby, in one
+        transaction. The caller must belong to no family. 404 means the caller has no user profile;
+        409 means the caller already belongs to a family.
+      operationId: startFamily
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, baby_name]
+              properties:
+                name:
+                  $ref: '#/components/schemas/FamilyName'
+                baby_name:
+                  $ref: '#/components/schemas/BabyName'
+      responses:
+        '201':
+          description: The new family
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Family'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NoProfile'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+    patch:
+      summary: Rename the family
+      description: Any caregiver in the family.
+      operationId: renameFamily
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  $ref: '#/components/schemas/FamilyName'
+      responses:
+        '200':
+          description: The renamed family
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Family'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NoFamily'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /family/join:
+    post:
+      summary: Join a family with a join code
+      description: |
+        Adds the caller to the code's family as a caregiver and deletes the code, in one transaction.
+        A caller whose earlier membership in that family is inactive becomes active again.
+        400 means the code is not exactly 8 letters and digits. 404 means the code was not found or has
+        expired, or the caller has no user profile. 409 means the caller already belongs to a family;
+        the code stays valid.
+      operationId: joinFamily
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  minLength: 8
+                  maxLength: 8
+                  pattern: '^[A-Za-z0-9]{8}$'
+      responses:
+        '200':
+          description: The joined family
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Family'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NoFamily'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /family/code:
+    get:
+      summary: Get the current join code
+      description: Admin only. 404 means the caller belongs to no family or the family has no unexpired join code.
+      operationId: getJoinCode
+      responses:
+        '200':
+          description: The current, unexpired join code
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinCode'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotAdmin'
+        '404':
+          $ref: '#/components/responses/NoFamily'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+    post:
+      summary: Generate a join code
+      description: |
+        Admin only. Generates a new single-use code that expires in 48 hours, replacing any existing code.
+        409 means the join code changed during the request; retry.
+      operationId: generateJoinCode
+      responses:
+        '201':
+          description: The new join code
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinCode'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotAdmin'
+        '404':
+          $ref: '#/components/responses/NoFamily'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+    delete:
+      summary: Revoke the join code
+      description: |
+        Admin only. Succeeds whether or not a code exists. 409 means the join code changed during the
+        request; retry.
+      operationId: revokeJoinCode
+      responses:
+        '204':
+          description: The family has no join code
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotAdmin'
+        '404':
+          $ref: '#/components/responses/NoFamily'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /family/caregivers/{displayName}:
+    delete:
+      summary: Remove a caregiver
+      description: |
+        Admin only. Marks the active caregiver with this display name inactive; their email, display name
+        and logged entries are kept, and their sign-in is unaffected. 404 means the caller belongs to no
+        family or no active caregiver in the family has this display name. 409 means the display name is
+        the admin's, or more than one active caregiver in the family has it.
+      operationId: removeCaregiver
+      parameters:
+        - $ref: '#/components/parameters/DisplayName'
+      responses:
+        '204':
+          description: The caregiver is marked inactive
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotAdmin'
+        '404':
+          $ref: '#/components/responses/NoFamily'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /babies:
+    post:
+      summary: Add a baby
+      description: Admin only. Every caregiver in the family has access to the new baby.
+      operationId: addBaby
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  $ref: '#/components/schemas/BabyName'
+      responses:
+        '201':
+          description: The new baby, with no date of birth
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Baby'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotAdmin'
+        '404':
+          $ref: '#/components/responses/NoFamily'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /babies/{babyId}:
+    patch:
+      summary: Edit a baby's profile
+      description: |
+        Any caregiver with access to the baby. Omitted fields are unchanged; `date_of_birth: null` removes
+        the date of birth. 404 means the caller belongs to no family or the baby does not exist in the
+        caller's family.
+      operationId: updateBaby
+      parameters:
+        - $ref: '#/components/parameters/BabyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                name:
+                  $ref: '#/components/schemas/BabyName'
+                date_of_birth:
+                  type: string
+                  format: date
+                  nullable: true
+                  description: YYYY-MM-DD, no later than one day after the current UTC date; null removes it.
+      responses:
+        '200':
+          description: The updated baby
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Baby'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NoFamily'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /settings:
+    get:
+      summary: Get the caller's settings
+      operationId: getSettings
+      responses:
+        '200':
+          description: The caller's settings
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NoProfile'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+    put:
+      summary: Update the caller's settings
+      operationId: updateSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Settings'
+      responses:
+        '204':
+          description: Settings updated
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NoProfile'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /version:
+    get:
+      summary: Get the API version
+      description: Returns the git commit hash the API Lambda was built from.
+      operationId: getVersion
+      responses:
+        '200':
+          description: API version
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version]
+                properties:
+                  version:
+                    type: string
+                    example: abc1234
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'

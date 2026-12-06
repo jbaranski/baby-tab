@@ -51,7 +51,7 @@
 - [ ] **FAM-050**: When the admin adds a baby with a valid name, the API shall add the baby to the caregiver's family with no date of birth and return 201 with the baby.
 - [ ] **FAM-051**: When a baby is added to a family, every caregiver in that family shall have access to it.
 - [ ] **FAM-052**: When a caregiver of any role submits a valid name or date of birth for a baby in their family, the API shall update those fields and return 200 with the baby.
-- [ ] **FAM-053**: When a caregiver of any role submits `dateOfBirth: null` for a baby in their family, the API shall remove the baby's date of birth.
+- [ ] **FAM-053**: When a caregiver of any role submits `date_of_birth: null` for a baby in their family, the API shall remove the baby's date of birth.
 - [ ] **FAM-054**: If a submitted family name or baby name is empty or longer than 40 Unicode characters after trimming surrounding whitespace, then the API shall return 400 and change nothing.
 - [ ] **FAM-055**: The API shall store family names and baby names with surrounding whitespace trimmed.
 - [ ] **FAM-056**: If a date of birth is not a valid `YYYY-MM-DD` calendar date or is later than one day after the current UTC date, then the API shall return 400.

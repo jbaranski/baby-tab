@@ -34,13 +34,13 @@ apps/api/
     db/              one store per DynamoDB table; the only code that calls DynamoDB
 ```
 
-The caller's identity comes from the Cognito ID token claims that the authorizer passes to the Lambda, never from the request body, path or query. Errors are JSON objects with a single `error` message. A `GET /version` endpoint returns the commit the Lambda was built from.
+The caller's identity comes from the Cognito ID token claims that the authorizer passes to the Lambda, never from the request body, path or query. Request and response bodies are JSON with snake_case field names, and errors are JSON objects with a single `error` message. A `GET /version` endpoint returns the commit the Lambda was built from.
 
 Who may access what — relationships between users and the data they share — is read from DynamoDB on every request, never from token claims. A token cannot be revoked before it expires, so a relationship carried in a claim would outlive its removal. Token claims carry only the caller's identity and flags that tolerate being stale until the next token refresh.
 
 ## User Profiles
 
-Every user has a profile item in the project's users table, keyed by `id` (their email). The Cognito event handler creates it when the user confirms sign-up, with a random 8-character display name, so a profile exists before the user's first API call. Users change their display name through `GET` and `PATCH /settings`; a product adds its own per-user settings to the same item and endpoints. The API never creates a profile: if the trigger did not create one, requests that need it answer 404.
+Every user has a profile item in the project's users table, keyed by `id` (their email). The Cognito event handler creates it when the user confirms sign-up, with a random 8-character display name, so a profile exists before the user's first API call. Users change their display name through `GET` and `PUT /settings`; a product adds its own per-user settings to the same item and endpoints. The API never creates a profile: if the trigger did not create one, requests that need it answer 404.
 
 A user's email is never shown to other users. Wherever the API returns or accepts another user, it uses their display name. Display names are not unique: when an endpoint takes a display name to identify another user and more than one user in the caller's scope has it, the endpoint returns 409 rather than guess.
 

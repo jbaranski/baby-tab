@@ -85,15 +85,15 @@ The caller is identified by their email from the Cognito ID token (`STACK-API-02
 | Endpoint | Method | Who | Request | Success | Errors |
 |---|---|---|---|---|---|
 | `/family` | GET | Any signed-in user | — | 200: the caller's family — its name, the caller's role, the babies, and the caregivers by display name with the admin marked | 404 if the caller has no family |
-| `/family` | POST | A user with no family | `{ "name", "babyName" }` | 201: the new family | 400 invalid name; 409 caller already has a family |
+| `/family` | POST | A user with no family | `{ "name", "baby_name" }` | 201: the new family | 400 invalid name; 409 caller already has a family |
 | `/family` | PATCH | Any caregiver | `{ "name" }` | 200: the family | 400 invalid name; 404 caller has no family |
 | `/family/join` | POST | A user with no family | `{ "code" }` | 200: the joined family | 400 malformed code; 404 code not found or expired; 409 caller already has a family |
-| `/family/code` | GET | Admin | — | 200: `{ "code", "expiresAt" }` | 403 not admin; 404 no current code |
-| `/family/code` | POST | Admin | — | 201: `{ "code", "expiresAt" }`, replacing any existing code | 403 not admin |
+| `/family/code` | GET | Admin | — | 200: `{ "code", "expires_at" }` | 403 not admin; 404 no current code |
+| `/family/code` | POST | Admin | — | 201: `{ "code", "expires_at" }`, replacing any existing code | 403 not admin |
 | `/family/code` | DELETE | Admin | — | 204 | 403 not admin |
 | `/family/caregivers/{displayName}` | DELETE | Admin | — | 204: the caregiver is marked inactive | 403 not admin; 404 no active caregiver in the family has that display name; 409 the display name is the admin's, or more than one active caregiver in the family has it |
 | `/babies` | POST | Admin | `{ "name" }` | 201: the new baby | 400 invalid name; 403 not admin; 404 caller has no family |
-| `/babies/{babyId}` | PATCH | Any caregiver with access to the baby | `{ "name"?, "dateOfBirth"? }` (`dateOfBirth: null` clears it) | 200: the updated baby | 400 invalid field; 404 baby not in the caller's family |
+| `/babies/{babyId}` | PATCH | Any caregiver with access to the baby | `{ "name"?, "date_of_birth"? }` (`date_of_birth: null` clears it) | 200: the updated baby | 400 invalid field; 404 baby not in the caller's family |
 
 Every endpoint requires the Cognito authorizer. The family returned by `GET /family` lists only the caller's own family; a baby outside the caller's family is reported as not found, never as forbidden, so its existence is not revealed.
 
