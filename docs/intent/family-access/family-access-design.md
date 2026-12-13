@@ -85,15 +85,16 @@ The caller is identified by their email from the Cognito ID token (`STACK-API-02
 | Endpoint | Method | Who | Request | Success | Errors (status `code`) |
 |---|---|---|---|---|---|
 | `/family` | GET | Any signed-in user | — | 200: the caller's family — its name, the caller's role, the babies, and the caregivers by display name with the admin marked | 404 `family_not_found` |
-| `/family` | POST | A user with no family | `{ "name", "baby_name" }` | 201: the new family | 400 `invalid_request`; 409 `already_in_family`; 500 `profile_missing` |
-| `/family` | PATCH | Any caregiver | `{ "name" }` | 200: the family | 400 `invalid_request`; 404 `family_not_found` |
-| `/family/caregivers` | POST | A user with no family | `{ "code" }` | 201: the joined family, `Location: /family` | 400 `invalid_request`; 409 `already_in_family`; 422 `join_code_invalid` (unknown or expired); 500 `profile_missing` |
-| `/family/caregivers/{displayName}` | DELETE | Admin | — | 204: the caregiver is marked inactive | 400 `invalid_request`; 403 `not_admin`; 404 `family_not_found`, `caregiver_not_found`; 409 `cannot_remove_admin`, `display_name_ambiguous` |
+| `/family` | POST | A user with no family | `{ "name", "baby_name" }` | 201: the new family | 400 `invalid_request_body`, `invalid_family_name`, `invalid_baby_name`; 409 `already_in_family`; 500 `profile_missing` |
+| `/family` | PATCH | Any caregiver | `{ "name" }` | 200: the family | 400 `invalid_request_body`, `invalid_family_name`; 404 `family_not_found` |
+| `/family/caregivers` | POST | A user with no family | `{ "code" }` | 201: the joined family | 400 `invalid_request_body`, `invalid_join_code_format`; 409 `already_in_family`; 422 `join_code_invalid` (unknown or expired); 500 `profile_missing` |
+| `/family/caregivers/{displayName}` | DELETE | Admin | — | 204: the caregiver is marked inactive | 400 `invalid_display_name`; 403 `not_admin`; 404 `family_not_found`, `caregiver_not_found`; 409 `cannot_remove_admin`, `display_name_ambiguous` |
 | `/family/code` | GET | Admin | — | 200: `{ "code", "expires_at" }` | 403 `not_admin`; 404 `family_not_found`, `join_code_not_found` |
 | `/family/code` | POST | Admin | — | 201: `{ "code", "expires_at" }`, replacing any existing code | 403 `not_admin`; 404 `family_not_found`; 409 `join_code_changed` |
 | `/family/code` | DELETE | Admin | — | 204, whether or not a code existed | 403 `not_admin`; 404 `family_not_found`; 409 `join_code_changed` |
-| `/family/babies` | POST | Admin | `{ "name" }` | 201: the new baby, `Location: /family/babies/{babyId}` | 400 `invalid_request`; 403 `not_admin`; 404 `family_not_found` |
-| `/family/babies/{babyId}` | PATCH | Any caregiver with access to the baby | `{ "name"?, "date_of_birth"? }` (`date_of_birth: null` clears it) | 200: the updated baby | 400 `invalid_request`; 404 `family_not_found`, `baby_not_found` |
+| `/family/babies` | POST | Admin | `{ "name" }` | 201: the new baby, `Location: /family/babies/{babyId}` | 400 `invalid_request_body`, `invalid_baby_name`; 403 `not_admin`; 404 `family_not_found` |
+| `/family/babies/{babyId}` | GET | Any caregiver with access to the baby | — | 200: the baby | 404 `family_not_found`, `baby_not_found` |
+| `/family/babies/{babyId}` | PATCH | Any caregiver with access to the baby | `{ "name"?, "date_of_birth"? }` (`date_of_birth: null` clears it) | 200: the updated baby | 400 `invalid_request_body` (no fields, or an unknown field), `invalid_baby_name`, `invalid_date_of_birth`; 404 `family_not_found`, `baby_not_found` |
 
 Every response may also carry 401 `unauthorized` and 429 `rate_limited` from API Gateway, and 500 `internal_error`.
 

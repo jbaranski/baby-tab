@@ -32,7 +32,7 @@
 - [ ] **STACK-API-041**: When a user confirms sign-up, the Cognito event handler shall create the user's profile item with a `display_name` of 8 random letters and digits from a cryptographically secure source, conditioned on no profile item existing for that email.
 - [ ] **STACK-API-042**: When a user requests `GET /settings`, the API shall return 200 with the user's `display_name`.
 - [ ] **STACK-API-043**: When a user sends `PUT /settings` with a `display_name` of 1 to 12 letters and digits, the API shall store it as the user's display name and return 204.
-- [ ] **STACK-API-044**: If a user sends `PUT /settings` with a `display_name` that is empty, longer than 12 characters, or contains characters other than letters and digits, then the API shall return 400 and change nothing.
+- [ ] **STACK-API-044**: If a user sends `PUT /settings` with a `display_name` that is empty, longer than 12 characters, or contains characters other than letters and digits, then the API shall return 400 with code `invalid_display_name` and change nothing.
 - [ ] **STACK-API-045**: The API shall identify users other than the caller by display name in every request and response, and shall never return another user's email.
 - [ ] **STACK-API-046**: If an endpoint identifies another user by display name and more than one user in the caller's scope has that display name, then the API shall return 409 and change nothing.
 - [ ] **STACK-API-047**: The API shall not create user profile items.
@@ -57,9 +57,10 @@
 - [ ] **STACK-API-051**: API request bodies shall not carry a field that selects an operation (such as `action`).
 - [ ] **STACK-API-052**: Each `PUT` endpoint shall require every writable field of its resource and replace the whole resource.
 - [ ] **STACK-API-053**: Each `PATCH` endpoint shall change only the fields present in the request and leave omitted fields unchanged.
-- [ ] **STACK-API-054**: When a `POST` creates a resource, the API shall return 201 with the created resource, and with a `Location` header holding the resource's path when that path differs from the request path.
+- [ ] **STACK-API-054**: When a `POST` creates a resource, the API shall return 201 with the created resource, and, when the created resource has its own path that differs from the request path and answers `GET`, a `Location` header holding that path.
 - [ ] **STACK-API-055**: When a `PUT` or `DELETE` succeeds, the API shall return 204 with no body, and a `DELETE` of something already absent or inactive shall also succeed where the endpoint's spec says it is idempotent.
-- [ ] **STACK-API-056**: If a request is malformed or fails validation of its own fields (invalid JSON, missing field, wrong type, format or length), then the API shall return 400.
+- [ ] **STACK-API-056**: If a request body is not valid JSON, lacks a required field, has an unknown field, or has a field of the wrong type, then the API shall return 400 with code `invalid_request_body`.
+- [ ] **STACK-API-061**: If a request field or path parameter has a value that fails its format or length rule, then the API shall return 400 with code `invalid_<field>`, where `<field>` names the field in snake_case (for example `invalid_display_name`).
 - [ ] **STACK-API-057**: If a well-formed request body refers to something that does not exist or is no longer valid (such as an unknown or expired code), then the API shall return 422, reserving 404 for a resource named by the path that does not exist or is not visible to the caller.
 - [ ] **STACK-API-058**: If an endpoint other than `/settings` needs the caller's profile item and none exists, then the API shall return 500 with code `profile_missing` and log an error naming the caller.
 - [ ] **STACK-API-059**: Each error response in `apps/api/openapi.yaml` shall list, as an `enum`, every `code` value the endpoint can return with that status.

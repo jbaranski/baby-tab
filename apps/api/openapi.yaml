@@ -270,7 +270,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Family'
         '400':
-          description: The request is malformed or fails validation
+          description: The request is malformed or a field fails validation
           headers:
             access-control-allow-origin:
               $ref: '#/components/headers/AccessControlAllowOrigin'
@@ -284,7 +284,9 @@ paths:
                     code:
                       type: string
                       enum:
-                      - invalid_request
+                      - invalid_request_body
+                      - invalid_family_name
+                      - invalid_baby_name
         '401':
           $ref: '#/components/responses/Unauthorized'
         '409':
@@ -348,7 +350,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Family'
         '400':
-          description: The request is malformed or fails validation
+          description: The request is malformed or a field fails validation
           headers:
             access-control-allow-origin:
               $ref: '#/components/headers/AccessControlAllowOrigin'
@@ -362,7 +364,8 @@ paths:
                     code:
                       type: string
                       enum:
-                      - invalid_request
+                      - invalid_request_body
+                      - invalid_family_name
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -412,16 +415,12 @@ paths:
           headers:
             access-control-allow-origin:
               $ref: '#/components/headers/AccessControlAllowOrigin'
-            Location:
-              description: /family
-              schema:
-                type: string
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Family'
         '400':
-          description: The request is malformed or fails validation
+          description: The request is malformed or a field fails validation
           headers:
             access-control-allow-origin:
               $ref: '#/components/headers/AccessControlAllowOrigin'
@@ -435,7 +434,8 @@ paths:
                     code:
                       type: string
                       enum:
-                      - invalid_request
+                      - invalid_request_body
+                      - invalid_join_code_format
         '401':
           $ref: '#/components/responses/Unauthorized'
         '409':
@@ -504,7 +504,7 @@ paths:
             access-control-allow-origin:
               $ref: '#/components/headers/AccessControlAllowOrigin'
         '400':
-          description: The request is malformed or fails validation
+          description: The request is malformed or a field fails validation
           headers:
             access-control-allow-origin:
               $ref: '#/components/headers/AccessControlAllowOrigin'
@@ -518,7 +518,7 @@ paths:
                     code:
                       type: string
                       enum:
-                      - invalid_request
+                      - invalid_display_name
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -792,7 +792,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Baby'
         '400':
-          description: The request is malformed or fails validation
+          description: The request is malformed or a field fails validation
           headers:
             access-control-allow-origin:
               $ref: '#/components/headers/AccessControlAllowOrigin'
@@ -806,7 +806,8 @@ paths:
                     code:
                       type: string
                       enum:
-                      - invalid_request
+                      - invalid_request_body
+                      - invalid_baby_name
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -846,11 +847,50 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
   /family/babies/{babyId}:
+    get:
+      summary: Get a baby
+      description: Any caregiver with access to the baby.
+      operationId: getBaby
+      parameters:
+      - $ref: '#/components/parameters/BabyId'
+      responses:
+        '200':
+          description: The baby
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Baby'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: The caller belongs to no family, or the baby does not exist in the caller's family
+          headers:
+            access-control-allow-origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Error'
+                - type: object
+                  properties:
+                    code:
+                      type: string
+                      enum:
+                      - family_not_found
+                      - baby_not_found
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
     patch:
       summary: Edit a baby's profile
       operationId: updateBaby
       description: 'Any caregiver with access to the baby. Omitted fields are unchanged; `date_of_birth: null` removes the
-        date of birth.'
+        date of birth. A body with no fields, or with any other field, is 400 `invalid_request_body`.'
       parameters:
       - $ref: '#/components/parameters/BabyId'
       requestBody:
@@ -879,7 +919,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Baby'
         '400':
-          description: The request is malformed or fails validation
+          description: The request is malformed or a field fails validation
           headers:
             access-control-allow-origin:
               $ref: '#/components/headers/AccessControlAllowOrigin'
@@ -893,7 +933,9 @@ paths:
                     code:
                       type: string
                       enum:
-                      - invalid_request
+                      - invalid_request_body
+                      - invalid_baby_name
+                      - invalid_date_of_birth
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -970,7 +1012,7 @@ paths:
             access-control-allow-origin:
               $ref: '#/components/headers/AccessControlAllowOrigin'
         '400':
-          description: The request is malformed or fails validation
+          description: The request is malformed or a field fails validation
           headers:
             access-control-allow-origin:
               $ref: '#/components/headers/AccessControlAllowOrigin'
@@ -984,7 +1026,8 @@ paths:
                     code:
                       type: string
                       enum:
-                      - invalid_request
+                      - invalid_request_body
+                      - invalid_display_name
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':

@@ -25,8 +25,8 @@
 
 ## Joining
 
-- [ ] **FAM-030**: When a caregiver with no family submits a join code matching an unexpired code, the API shall add the caregiver to that code's family and delete the code in one DynamoDB transaction conditioned on the code still existing, and return 201 with the family and `Location: /family`.
-- [ ] **FAM-031**: If a submitted join code is not exactly 8 letters and digits, then the API shall return 400 with code `invalid_request`.
+- [ ] **FAM-030**: When a caregiver with no family submits a join code matching an unexpired code, the API shall add the caregiver to that code's family and delete the code in one DynamoDB transaction conditioned on the code still existing, and return 201 with the family.
+- [ ] **FAM-031**: If a submitted join code is not exactly 8 letters and digits, then the API shall return 400 with code `invalid_join_code_format`.
 - [ ] **FAM-032**: If a submitted join code matches no code, or matches a code whose expiry has passed, then the API shall return 422 with code `join_code_invalid` and add no one.
 - [ ] **FAM-033**: If two caregivers submit the same join code concurrently, then the API shall add only the caregiver whose transaction deletes the code, and return 422 with code `join_code_invalid` to the other.
 - [ ] **FAM-034**: If a caregiver who already belongs to a family submits a join code, then the API shall return 409 with code `already_in_family`, add no one, and leave the code valid.
@@ -52,11 +52,14 @@
 - [ ] **FAM-051**: When a baby is added to a family, every caregiver in that family shall have access to it.
 - [ ] **FAM-052**: When a caregiver of any role submits a valid name or date of birth for a baby in their family, the API shall update those fields and return 200 with the baby.
 - [ ] **FAM-053**: When a caregiver of any role submits `date_of_birth: null` for a baby in their family, the API shall remove the baby's date of birth.
-- [ ] **FAM-054**: If a submitted family name or baby name is empty or longer than 40 Unicode characters after trimming surrounding whitespace, then the API shall return 400 with code `invalid_request` and change nothing.
+- [ ] **FAM-054**: If a submitted family name is empty or longer than 40 Unicode characters after trimming surrounding whitespace, then the API shall return 400 with code `invalid_family_name` and change nothing.
+- [ ] **FAM-064**: If a submitted baby name (`baby_name` when starting a family, `name` when adding or editing a baby) is empty or longer than 40 Unicode characters after trimming surrounding whitespace, then the API shall return 400 with code `invalid_baby_name` and change nothing.
 - [ ] **FAM-055**: The API shall store family names and baby names with surrounding whitespace trimmed.
-- [ ] **FAM-056**: If a date of birth is not a valid `YYYY-MM-DD` calendar date or is later than one day after the current UTC date, then the API shall return 400 with code `invalid_request`.
+- [ ] **FAM-056**: If a date of birth is not a valid `YYYY-MM-DD` calendar date or is later than one day after the current UTC date, then the API shall return 400 with code `invalid_date_of_birth` and change nothing.
 - [ ] **FAM-057**: If a caregiver adds a baby while belonging to no family, then the API shall return 404 with code `family_not_found`.
 - [ ] **FAM-058**: If a caregiver of any role requests to update a baby that does not exist or is not in their family, then the API shall return 404 with code `baby_not_found`.
+- [ ] **FAM-065**: When a caregiver requests a baby in their family that their membership's baby access includes, the API shall return 200 with the baby's ID, name and date of birth.
+- [ ] **FAM-066**: If a request to edit a baby contains no fields, or a field other than `name` and `date_of_birth`, then the API shall return 400 with code `invalid_request_body` and change nothing.
 - [ ] **FAM-059**: While any caregiver views the family screen, the web app shall offer renaming the family and editing each baby's name and date of birth.
 - [ ] **FAM-060**: When a caregiver of any role submits a valid family name, the API shall rename the family and return 200 with the family.
 - [ ] **FAM-061**: While a caregiver who is not the admin views the family screen, the web app shall not show add-baby, join-code or remove-caregiver actions.

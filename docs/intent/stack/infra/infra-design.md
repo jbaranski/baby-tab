@@ -27,7 +27,7 @@ IAM resource wildcards appear only where referencing a construct's ARN would cre
 
 ## API Gateway
 
-The API is a REST API with stage-level throttling and with each resource and method registered explicitly (see `STACK-API`). Methods use a Cognito user pool authorizer reading the `Authorization` header unless the OpenAPI spec marks them public. One shared request validator with parameter validation is attached to methods that have required query parameters. CORS allows only the app's origin and the local development server at `http://localhost:4200`, and 4XX and 5XX gateway responses carry the same CORS headers so the browser can read errors, and the same `code`-plus-`error` body the Lambda returns, so every error the frontend sees has a code.
+The API is a REST API with stage-level throttling and with each resource and method registered explicitly (see `STACK-API`). Methods use a Cognito user pool authorizer reading the `Authorization` header unless the OpenAPI spec marks them public. One shared request validator with parameter validation is attached to methods that have required query parameters. CORS allows only the app's origin and the local development server at `http://localhost:4200`, and 4XX and 5XX gateway responses carry the same CORS headers so the browser can read errors, and the same `code`-plus-`error` body the Lambda returns, so every error the frontend sees has a code. API Gateway answers an unregistered path or method with its `MISSING_AUTHENTICATION_TOKEN` response, status 403 by default; the stack sets that response's status to 404 so the status and the `not_found` code agree.
 
 ## Cognito
 
